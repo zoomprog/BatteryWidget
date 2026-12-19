@@ -15,10 +15,10 @@ using System.Diagnostics;
 [assembly:System.Reflection.AssemblyTitle("Pulse")]
 [assembly:System.Reflection.AssemblyProduct("Pulse")]
 [assembly:System.Reflection.AssemblyDescription("BatteryWidget")]
-[assembly:System.Reflection.AssemblyFileVersion("0.6.0.3")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.6.0-beta.3")]
+[assembly:System.Reflection.AssemblyFileVersion("0.6.0.4")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.6.0-beta.4")]
 partial class Pulse {
- const string Current="v0.6.0-beta.3";
+ const string Current="v0.6.0-beta.4";
  const string Repo="zoomprog/BatteryWidget";
  Rectangle updateButton {get{return available?new Rectangle(178,6,98,28):Rectangle.Empty;}}
  string updateText="Обновить";
@@ -69,7 +69,7 @@ partial class Pulse {
   return client;
  }
  static async Task<Release> Latest(HttpClient c){
-  string json=await c.GetStringAsync("https://api.github.com/repos/"+Repo+"/releases/latest?hour="+(DateTime.UtcNow.Ticks/TimeSpan.TicksPerHour));
+  string json=await c.GetStringAsync("https://api.github.com/repos/"+Repo+"/releases/latest?check="+DateTime.UtcNow.Ticks);
   return new JavaScriptSerializer().Deserialize<Release>(json);
  }
  static async Task<byte[]> Fetch(HttpClient c,Release release,string package){

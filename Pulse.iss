@@ -1,4 +1,4 @@
-﻿#define Version "0.6.0-beta.3"
+﻿#define Version "0.6.0-beta.4"
 [Setup]
 AppId=zoomka.BatteryWidget.Pulse
 AppName=Pulse
@@ -6,7 +6,7 @@ AppPublisher=zoomka
 AppPublisherURL=https://github.com/zoomprog/BatteryWidget
 AppVersion={#Version}
 AppVerName=Pulse {#Version}
-VersionInfoVersion=0.6.0.3
+VersionInfoVersion=0.6.0.4
 VersionInfoCompany=zoomka
 DefaultDirName={localappdata}\Pulse
 DisableDirPage=yes
