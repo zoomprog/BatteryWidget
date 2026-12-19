@@ -59,7 +59,7 @@ partial class Pulse:Form {
    var s=File.ReadAllLines(file);
    Point pt=new Point(int.Parse(s[0]),int.Parse(s[1]));
    if(Screen.FromPoint(pt).WorkingArea.Contains(new Rectangle(pt,Size)))Location=pt;
-   TopMost=bool.Parse(s[2]);if(s.Length>3)showStrip=bool.Parse(s[3]);for(int i=4;i<s.Length;i++)hidden.Add(s[i]);
+   TopMost=bool.Parse(s[2]);if(s.Length>3)showStrip=bool.Parse(s[3]);for(int i=4;i<s.Length;i++){if(s[i]=="!manual")hourly=false;else if(s[i].StartsWith("!seen:"))notified=s[i].Substring(6);else hidden.Add(s[i]);}
   }catch{}
   rows.Add(new Peripheral("PRO X 2","Поиск…"));
   rows.Add(new Peripheral("Razer","Поиск…"));
@@ -70,7 +70,7 @@ partial class Pulse:Form {
   menu.Items.Add("Обновить заряд",null,(s,e)=>Poll());
   var pin=new ToolStripMenuItem("Поверх окон"){Checked=TopMost,CheckOnClick=true};
   pin.Click+=(s,e)=>{TopMost=pin.Checked;Save();};menu.Items.Add(pin);
-  menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;Setup(menu);
+  menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;Setup(menu);SetupUpdates(menu);
   MouseDown+=(s,e)=>{moving=e.Button==MouseButtons.Left&&!updateButton.Contains(e.Location)&&!eye.Contains(e.Location)&&RowAt(e.Location)<0;offset=e.Location;};
   MouseMove+=(s,e)=>{if(moving)Location=new Point(Cursor.Position.X-offset.X,Cursor.Position.Y-offset.Y);};
   MouseUp+=(s,e)=>{if(moving)Save();moving=false;};
@@ -78,7 +78,7 @@ partial class Pulse:Form {
   timer.Interval=(int)TimeSpan.FromMinutes(30).TotalMilliseconds;timer.Tick+=(s,e)=>Poll();Shown+=(s,e)=>{Poll();timer.Start();};
   FormClosed+=(s,e)=>{timer.Dispose();changes.Dispose();};
  }
- void Save(){try{var settings=new System.Collections.Generic.List<string>{Left.ToString(),Top.ToString(),TopMost.ToString(),showStrip.ToString()};settings.AddRange(hidden);File.WriteAllLines(file,settings);}catch(IOException){}catch(UnauthorizedAccessException){}}
+ void Save(){try{var settings=new System.Collections.Generic.List<string>{Left.ToString(),Top.ToString(),TopMost.ToString(),showStrip.ToString()};settings.AddRange(hidden);if(!hourly)settings.Add("!manual");if(notified!="")settings.Add("!seen:"+notified);File.WriteAllLines(file,settings);}catch(IOException){}catch(UnauthorizedAccessException){}}
  async void Poll(){
   if(busy)return;busy=true;
     try{

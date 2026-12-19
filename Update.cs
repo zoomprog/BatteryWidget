@@ -11,24 +11,39 @@ using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Diagnostics;
 
-[assembly:System.Reflection.AssemblyFileVersion("0.3.0.1")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.3.0-beta.1")]
+[assembly:System.Reflection.AssemblyFileVersion("0.3.0.2")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.3.0-beta.2")]
 partial class Pulse {
- const string Current="v0.3.0-beta.1";
+ const string Current="v0.3.0-beta.2";
  const string Repo="zoomprog/BatteryWidget";
  readonly Rectangle updateButton=new Rectangle(178,6,98,28);
  string updateText="Обновить";
- bool checking;
+ bool checking, hourly=true, available;
+ string notified="";
+ readonly Timer updateTimer=new Timer{Interval=3600000};
+ void SetupUpdates(ContextMenuStrip menu){
+  var option=new ToolStripMenuItem("Проверять обновления раз в час"){Checked=hourly,CheckOnClick=true};
+  option.Click+=(s,e)=>{
+   hourly=option.Checked;Save();updateTimer.Enabled=hourly;
+   if(hourly)CheckUpdate(true);
+  };
+  menu.Items.Insert(3,option);
+  updateTimer.Tick+=(s,e)=>CheckUpdate(true);
+  Shown+=(s,e)=>{if(hourly){updateTimer.Start();CheckUpdate(true);}};
+  tray.BalloonTipClicked+=(s,e)=>{if(!Visible)Toggle();CheckUpdate();};
+  FormClosed+=(s,e)=>updateTimer.Dispose();
+ }
  void PaintUpdate(Graphics g){
   using(var path=new GraphicsPath()){
    path.AddArc(178,6,28,28,90,180);path.AddArc(248,6,28,28,270,180);path.CloseFigure();
-   using(var b=new SolidBrush(Color.FromArgb(29,60,62)))g.FillPath(b,path);
+   using(var b=new SolidBrush(available?Color.FromArgb(40,84,66):Color.FromArgb(29,60,62)))g.FillPath(b,path);
   }
   using(var p=new Pen(mint,1.6f)){
    p.StartCap=p.EndCap=LineCap.Round;
    g.DrawLine(p,194,14,194,22);g.DrawLines(p,new[]{new Point(190,19),new Point(194,23),new Point(198,19)});
    g.DrawLine(p,189,26,199,26);
   }
+  if(available)using(var dot=new SolidBrush(Color.Gold))g.FillEllipse(dot,266,5,8,8);
   LabelAt(g,updateText,205,12,12,mint,true);
  }
  public class Asset {public string name{get;set;} public long size{get;set;} public string digest{get;set;}}
@@ -45,7 +60,7 @@ partial class Pulse {
   return client;
  }
  static async Task<Release> Latest(HttpClient c){
-  string json=await c.GetStringAsync("https://api.github.com/repos/"+Repo+"/releases/latest");
+  string json=await c.GetStringAsync("https://api.github.com/repos/"+Repo+"/releases/latest?hour="+(DateTime.UtcNow.Ticks/TimeSpan.TicksPerHour));
   return new JavaScriptSerializer().Deserialize<Release>(json);
  }
  static async Task<byte[]> Fetch(HttpClient c,Release release){
@@ -80,14 +95,22 @@ partial class Pulse {
    }
   }finally{try{File.Delete(tmp);}catch(IOException){}}
  }
- async void CheckUpdate(){
+ async void CheckUpdate(bool silent=false){
   if(checking)return;
-  checking=true;updateText="Проверка";Invalidate();
+  checking=true;if(!silent){updateText="Проверка";Invalidate();}
   try{
    using(var c=Client()){
     var release=await Latest(c);
     if(IsDisposed)return;
-    if(Order(release.tag_name)<=Order(Current)){
+    available=Order(release.tag_name)>Order(Current);
+    if(silent){
+     if(hourly&&available&&notified!=release.tag_name){
+      notified=release.tag_name;Save();
+      tray.ShowBalloonTip(10000,"Доступна новая версия Pulse",notified+" · Нажмите, чтобы проверить и установить обновление.",ToolTipIcon.Info);
+     }
+     return;
+    }
+    if(!available){
      MessageBox.Show(this,"Установлена актуальная версия Pulse "+Current+".","Pulse",MessageBoxButtons.OK,MessageBoxIcon.Information);
      return;
     }
@@ -99,7 +122,7 @@ partial class Pulse {
     Close();
    }
   }catch(Exception ex){
-   if(!IsDisposed)MessageBox.Show(this,"Не удалось обновить Pulse.\n"+ex.GetBaseException().Message+"\n\nПроверьте интернет и права записи в папку приложения.","Pulse",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+   if(!silent&&!IsDisposed)MessageBox.Show(this,"Не удалось обновить Pulse.\n"+ex.GetBaseException().Message+"\n\nПроверьте интернет и права записи в папку приложения.","Pulse",MessageBoxButtons.OK,MessageBoxIcon.Warning);
   }finally{checking=false;updateText="Обновить";if(!IsDisposed)Invalidate();}
  }
 }
