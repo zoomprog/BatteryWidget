@@ -15,10 +15,10 @@ using System.Diagnostics;
 [assembly:System.Reflection.AssemblyTitle("Pulse")]
 [assembly:System.Reflection.AssemblyProduct("Pulse")]
 [assembly:System.Reflection.AssemblyDescription("BatteryWidget")]
-[assembly:System.Reflection.AssemblyFileVersion("0.5.0.5")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.5.0-beta.5")]
+[assembly:System.Reflection.AssemblyFileVersion("0.6.0.1")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.6.0-beta.1")]
 partial class Pulse {
- const string Current="v0.5.0-beta.5";
+ const string Current="v0.6.0-beta.1";
  const string Repo="zoomprog/BatteryWidget";
  Rectangle updateButton {get{return available?new Rectangle(178,6,98,28):Rectangle.Empty;}}
  string updateText="Обновить";
@@ -72,12 +72,12 @@ partial class Pulse {
   string json=await c.GetStringAsync("https://api.github.com/repos/"+Repo+"/releases/latest?hour="+(DateTime.UtcNow.Ticks/TimeSpan.TicksPerHour));
   return new JavaScriptSerializer().Deserialize<Release>(json);
  }
- static async Task<byte[]> Fetch(HttpClient c,Release release){
+ static async Task<byte[]> Fetch(HttpClient c,Release release,string package){
   Order(release.tag_name);
-  var asset=Array.Find(release.assets,a=>a.name=="Pulse.exe");
+  var asset=Array.Find(release.assets,a=>a.name==package);
   if(asset==null||asset.size<1||asset.size>c.MaxResponseContentBufferSize||string.IsNullOrEmpty(asset.digest))
-   throw new InvalidDataException("В релизе нет проверяемой сборки Pulse.exe.");
-  var bytes=await c.GetByteArrayAsync("https://github.com/"+Repo+"/releases/download/"+release.tag_name+"/Pulse.exe");
+   throw new InvalidDataException("В релизе нет проверяемой сборки Pulse.");
+  var bytes=await c.GetByteArrayAsync("https://github.com/"+Repo+"/releases/download/"+release.tag_name+"/"+package);
   using(var hash=SHA256.Create()){
    string digest="sha256:"+BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","");
    if(bytes.Length!=asset.size||!digest.Equals(asset.digest,StringComparison.OrdinalIgnoreCase))
@@ -123,11 +123,17 @@ partial class Pulse {
      MessageBox.Show(this,"Установлена актуальная версия Pulse "+Current+".","Pulse",MessageBoxButtons.OK,MessageBoxIcon.Information);
      return;
     }
-    if(MessageBox.Show(this,"Pulse "+Current+" → "+release.tag_name+"\n\nСкачать Pulse.exe с GitHub и перезапустить виджет? Настройки сохранятся.","Обновление Pulse",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+    bool installed=File.Exists(Path.Combine(Application.StartupPath,"Pulse.installed"));
+    string package=installed?"PulseSetup.exe":"Pulse.exe";
+    if(MessageBox.Show(this,"Pulse "+Current+" → "+release.tag_name+"\n\nСкачать "+package+" с GitHub и обновить виджет? Настройки сохранятся.","Обновление Pulse",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
     updateText="Загрузка";Invalidate();
-    var bytes=await Fetch(c,release);
+    var bytes=await Fetch(c,release,package);
     if(IsDisposed)return;
-    Install(bytes);
+    if(installed){
+     string setup=Path.Combine(Path.GetTempPath(),"PulseSetup-"+Guid.NewGuid().ToString("N")+".exe");
+     using(var f=new FileStream(setup,FileMode.CreateNew,FileAccess.Write,FileShare.None))f.Write(bytes,0,bytes.Length);
+     Process.Start(new ProcessStartInfo(setup,"/SILENT /NORESTART /RESTARTPULSE=1"){UseShellExecute=false,WorkingDirectory=Application.StartupPath});
+    }else Install(bytes);
     Close();
    }
   }catch(Exception ex){

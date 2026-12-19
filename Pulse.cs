@@ -35,7 +35,22 @@ partial class Pulse:Form {
  bool busy;
  Point offset;
  bool moving;
+ static string ExitEventName(){
+  using(var sha=System.Security.Cryptography.SHA256.Create()){
+   return @"Local\Pulse.Exit."+BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(Application.ExecutablePath.ToUpperInvariant())));
+  }
+ }
  [STAThread] static void Main(string[] args){
+  if(args.Length==1&&args[0]=="--close-for-setup"){
+   System.Threading.EventWaitHandle signal;
+   if(System.Threading.EventWaitHandle.TryOpenExisting(ExitEventName(),out signal)){
+    using(signal)signal.Set();
+    using(var gate=new System.Threading.Mutex(false,@"Local\PeripheralPulseWidget")){
+     try{if(gate.WaitOne(5000))gate.ReleaseMutex();}catch(System.Threading.AbandonedMutexException){}
+    }
+   }
+   return;
+  }
   Application.EnableVisualStyles();
   using(var mutex=new System.Threading.Mutex(false,@"Local\PeripheralPulseWidget")){
    bool restart=args.Length==2&&args[0]=="--updated"&&System.Text.RegularExpressions.Regex.IsMatch(args[1],@"\A[a-f0-9]{32}\z");
@@ -45,7 +60,12 @@ partial class Pulse:Form {
     if(restart)app.Shown+=(s,e)=>{
      try{File.Delete(Application.ExecutablePath+"."+args[1]+".bak");}catch(IOException){}catch(UnauthorizedAccessException){}
     };
-    Application.Run(app);
+    using(var signal=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,ExitEventName()))
+    using(var watcher=new Timer{Interval=300}){
+     watcher.Tick+=(s,e)=>{if(signal.WaitOne(0))app.Close();};
+     watcher.Start();
+     Application.Run(app);
+    }
    }finally{mutex.ReleaseMutex();}
   }
  }
