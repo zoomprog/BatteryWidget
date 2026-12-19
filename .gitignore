@@ -1,0 +1,19 @@
+# Local widget settings
+/position.txt
+
+# Build outputs
+*.exe
+*.pdb
+*.obj
+bin/
+obj/
+dist/
+
+# IDE and Windows
+.vs/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+.env
