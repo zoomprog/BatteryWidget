@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 public class Peripheral {
- public string Name, Status;
+ public string Name, Status, Id;
  public int Percent;
  public bool Pad;
  public Peripheral(string name,string status,int percent=-1,bool pad=true){
@@ -119,8 +119,8 @@ public class Peripheral {
    const string device="a45c254e-df1c-4efd-8020-67d146a850e0";
    var name=Prop(dev,device,14)??Prop(dev,device,2);
    var container=Prop(dev,"8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c",2);
-   if(!seen.Add(container==null?id:Convert.ToBase64String(container)))continue;
-   items.Add(new Peripheral(name==null?"Устройство":Encoding.Unicode.GetString(name).TrimEnd('\0'),"Windows",b[0],false));
+   string key=container==null?id:Convert.ToBase64String(container);if(!seen.Add(key))continue;
+   items.Add(new Peripheral(name==null?"Устройство":Encoding.Unicode.GetString(name).TrimEnd('\0'),"Windows",b[0],false){Id="win:"+key});
   }
  }
 }

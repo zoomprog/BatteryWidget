@@ -5,7 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 
-class Pulse:Form {
+partial class Pulse:Form {
  readonly Timer timer=new Timer();
  readonly string file=Path.Combine(Application.StartupPath,"position.txt");
  System.Collections.Generic.List<Peripheral> rows=new System.Collections.Generic.List<Peripheral>();
@@ -26,8 +26,8 @@ class Pulse:Form {
   Height=h;
   if(Bottom>area.Bottom)Top=Math.Max(area.Top,area.Bottom-h-12);
   using(var path=new GraphicsPath()){
-   path.AddArc(0,0,36,36,180,90);path.AddArc(306,0,36,36,270,90);
-   path.AddArc(306,h-36,36,36,0,90);path.AddArc(0,h-36,36,36,90,90);
+   path.AddArc(0,0,36,36,180,90);path.AddArc(346,0,36,36,270,90);
+   path.AddArc(346,h-36,36,36,0,90);path.AddArc(0,h-36,36,36,90,90);
    path.CloseFigure();Region=new Region(path);
   }
   Invalidate();
@@ -43,7 +43,7 @@ class Pulse:Form {
  }
  Pulse(){
   Text="Pulse";FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;
-  ClientSize=new Size(342,198);BackColor=Color.FromArgb(21,24,34);
+  ClientSize=new Size(382,198);BackColor=Color.FromArgb(21,24,34);
   StartPosition=FormStartPosition.Manual;
   Rectangle a=Screen.PrimaryScreen.WorkingArea;
   Location=new Point(a.Right-Width-24,a.Bottom-Height-24);
@@ -51,7 +51,7 @@ class Pulse:Form {
    var s=File.ReadAllLines(file);
    Point pt=new Point(int.Parse(s[0]),int.Parse(s[1]));
    if(Screen.FromPoint(pt).WorkingArea.Contains(new Rectangle(pt,Size)))Location=pt;
-   TopMost=bool.Parse(s[2]);
+   TopMost=bool.Parse(s[2]);if(s.Length>3)showStrip=bool.Parse(s[3]);for(int i=4;i<s.Length;i++)hidden.Add(s[i]);
   }catch{}
   rows.Add(new Peripheral("PRO X 2","Поиск…"));
   rows.Add(new Peripheral("Razer","Поиск…"));
@@ -62,15 +62,15 @@ class Pulse:Form {
   menu.Items.Add("Обновить",null,(s,e)=>Poll());
   var pin=new ToolStripMenuItem("Поверх окон"){Checked=TopMost,CheckOnClick=true};
   pin.Click+=(s,e)=>{TopMost=pin.Checked;Save();};menu.Items.Add(pin);
-  menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;
-  MouseDown+=(s,e)=>{moving=e.Button==MouseButtons.Left;offset=e.Location;};
+  menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;Setup(menu);
+  MouseDown+=(s,e)=>{moving=e.Button==MouseButtons.Left&&!eye.Contains(e.Location)&&RowAt(e.Location)<0;offset=e.Location;};
   MouseMove+=(s,e)=>{if(moving)Location=new Point(Cursor.Position.X-offset.X,Cursor.Position.Y-offset.Y);};
   MouseUp+=(s,e)=>{if(moving)Save();moving=false;};
-  DoubleClick+=(s,e)=>Poll();
+  MouseDoubleClick+=(s,e)=>{if(!eye.Contains(e.Location)&&RowAt(e.Location)<0)Poll();};
   timer.Interval=(int)TimeSpan.FromMinutes(30).TotalMilliseconds;timer.Tick+=(s,e)=>Poll();Shown+=(s,e)=>{Poll();timer.Start();};
   FormClosed+=(s,e)=>{timer.Dispose();changes.Dispose();};
  }
- void Save(){try{File.WriteAllLines(file,new[]{Left.ToString(),Top.ToString(),TopMost.ToString()});}catch(IOException){}catch(UnauthorizedAccessException){}}
+ void Save(){try{var settings=new System.Collections.Generic.List<string>{Left.ToString(),Top.ToString(),TopMost.ToString(),showStrip.ToString()};settings.AddRange(hidden);File.WriteAllLines(file,settings);}catch(IOException){}catch(UnauthorizedAccessException){}}
  async void Poll(){
   if(busy)return;busy=true;
     try{
@@ -84,45 +84,60 @@ class Pulse:Form {
     return list;
    });
    if(IsDisposed)return;
-   rows=result;updated=DateTime.Now.ToString("HH:mm");Fit();
+   rows=result;updated=DateTime.Now.ToString("HH:mm");Fit();Sync();
   }finally{busy=false;}
  }
  void LabelAt(Graphics g,string t,int x,int y,int size,Color c,bool bold=false){
   using(var f=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))
   using(var b=new SolidBrush(c))g.DrawString(t,f,b,x,y,StringFormat.GenericTypographic);
  }
+ static void Glyph(Graphics g,Pen pen,int i,int y,Peripheral row){
+    int kind=Kind(i,row);pen.LineJoin=LineJoin.Round;pen.StartCap=pen.EndCap=LineCap.Round; if(kind==0){
+     g.DrawArc(pen,35,y-11,22,22,180,180);
+     foreach(int x in new[]{35,52})g.DrawRectangle(pen,x,y,5,9);
+    }else if(kind==1){
+     g.DrawArc(pen,38,y-12,16,16,180,180);g.DrawArc(pen,38,y-4,16,16,0,180);
+     foreach(int x in new[]{38,54})g.DrawLine(pen,x,y-4,x,y+4);
+     g.DrawLine(pen,46,y-6,46,y-2);
+    }else if(kind==2){
+     using(var path=new GraphicsPath()){
+      path.AddBezier(32,y+6,33,y-4,33,y-10,41,y-8);
+      path.AddLine(41,y-8,51,y-8);
+      path.AddBezier(51,y-8,59,y-10,59,y-4,60,y+6);
+      path.AddBezier(60,y+6,60,y+13,54,y+9,51,y+4);
+      path.AddLine(51,y+4,41,y+4);
+      path.AddBezier(41,y+4,38,y+9,32,y+13,32,y+6);
+      g.DrawPath(pen,path);
+     }
+     g.DrawLine(pen,37,y-2,43,y-2);g.DrawLine(pen,40,y-5,40,y+1);
+     g.DrawEllipse(pen,50,y-1,1,1);g.DrawEllipse(pen,53,y-4,1,1);
+    }else if(kind==3){
+     g.DrawRectangle(pen,32,y-9,28,18);
+     for(int k=0;k<5;k++)for(int l=0;l<2;l++)g.DrawLine(pen,36+k*5,y-5+l*4,37+k*5,y-5+l*4);
+     g.DrawLine(pen,40,y+4,52,y+4);
+    }else{
+     g.DrawRectangle(pen,36,y-6,19,12);g.DrawLine(pen,58,y-2,58,y+2);
+    }
+ }
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
   g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
   Color muted=Color.FromArgb(158,169,193), track=Color.FromArgb(47,53,70);
-  LabelAt(g,"P U L S E",22,13,12,muted,true);
-  LabelAt(g,updated,283,12,13,muted);
+  g.DrawIcon(Icon,new Rectangle(17,10,20,20));EyeArt(g);LabelAt(g,"P U L S E",45,12,12,Color.White,true);
+  LabelAt(g,updated,323,12,13,muted);
   if(rows.Count>visible)LabelAt(g,"↕  "+(first+1)+"–"+(first+visible)+" / "+rows.Count,135,12,13,muted);
   for(int j=0;j<visible;j++){
    int i=first+j;
    Peripheral row=rows[i];
    int y=75+j*78,v=row.Percent;
-   if(j>0)using(var line=new Pen(track))g.DrawLine(line,85,y-39,319,y-39);
-   Color c=v<0?muted:v<=15?Color.Salmon:i==0?Color.FromArgb(102,207,255):i==1?Color.FromArgb(97,232,174):Color.FromArgb(192,163,255);
+   if(j>0)using(var line=new Pen(track))g.DrawLine(line,85,y-39,360,y-39);
+   Color c=Tint(i,v);DrawEye(g,350,y,!hidden.Contains(KeyAt(i)),c);
    using(var pen=new Pen(track,4)){
     g.DrawEllipse(pen,21,y-25,50,50);
     pen.Color=c;pen.StartCap=pen.EndCap=LineCap.Round;
     if(v>0)g.DrawArc(pen,21,y-25,50,50,-90,v*3.6f);
     pen.Width=2;
-    if(i==0){
-     g.DrawArc(pen,35,y-11,22,22,180,180);
-     foreach(int x in new[]{35,52})g.DrawRectangle(pen,x,y,5,9);
-    }else if(i==1){
-     g.DrawArc(pen,38,y-12,16,16,180,180);g.DrawArc(pen,38,y-4,16,16,0,180);
-     foreach(int x in new[]{38,54})g.DrawLine(pen,x,y-4,x,y+4);
-     g.DrawLine(pen,46,y-6,46,y-2);
-    }else if(row.Pad){
-     g.DrawPolygon(pen,new Point[]{new Point(36,y-7),new Point(56,y-7),new Point(60,y+9),new Point(55,y+9),new Point(51,y+4),new Point(41,y+4),new Point(37,y+9),new Point(32,y+9)});
-     g.DrawLine(pen,38,y-1,44,y-1);g.DrawLine(pen,41,y-4,41,y+2);
-     g.DrawEllipse(pen,50,y,1,1);g.DrawEllipse(pen,53,y-3,1,1);
-    }else{
-     g.DrawRectangle(pen,36,y-6,19,12);g.DrawLine(pen,58,y-2,58,y+2);
-    }
+    Glyph(g,pen,i,y,row);
    }
    using(var f=new Font("Segoe UI",15,FontStyle.Bold,GraphicsUnit.Pixel))
     TextRenderer.DrawText(g,row.Name,f,new Rectangle(85,y-23,156,23),Color.White,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
