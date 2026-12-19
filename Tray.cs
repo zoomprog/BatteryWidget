@@ -56,7 +56,7 @@ partial class Pulse {
   readonly Pulse main;
   protected override bool ShowWithoutActivation{get{return true;}}
   public Strip(Pulse owner){
-   main=owner;DoubleBuffered=true;FormBorderStyle=FormBorderStyle.None;
+   main=owner;Icon=owner.Icon;DoubleBuffered=true;FormBorderStyle=FormBorderStyle.None;
    ShowInTaskbar=false;TopMost=true;BackColor=owner.BackColor;StartPosition=FormStartPosition.Manual;
    Cursor=Cursors.Hand;
    MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)main.Toggle();};

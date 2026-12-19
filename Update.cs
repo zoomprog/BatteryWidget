@@ -11,10 +11,13 @@ using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Diagnostics;
 
-[assembly:System.Reflection.AssemblyFileVersion("0.5.0.1")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.5.0-beta.1")]
+[assembly:System.Reflection.AssemblyTitle("Pulse")]
+[assembly:System.Reflection.AssemblyProduct("Pulse")]
+[assembly:System.Reflection.AssemblyDescription("BatteryWidget")]
+[assembly:System.Reflection.AssemblyFileVersion("0.5.0.2")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.5.0-beta.2")]
 partial class Pulse {
- const string Current="v0.5.0-beta.1";
+ const string Current="v0.5.0-beta.2";
  const string Repo="zoomprog/BatteryWidget";
  Rectangle updateButton {get{return available?new Rectangle(178,6,98,28):Rectangle.Empty;}}
  string updateText="Обновить";
