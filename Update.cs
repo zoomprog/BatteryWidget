@@ -15,10 +15,10 @@ using System.Diagnostics;
 [assembly:System.Reflection.AssemblyTitle("Pulse")]
 [assembly:System.Reflection.AssemblyProduct("Pulse")]
 [assembly:System.Reflection.AssemblyDescription("BatteryWidget")]
-[assembly:System.Reflection.AssemblyFileVersion("0.6.0.1")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.6.0-beta.1")]
+[assembly:System.Reflection.AssemblyFileVersion("0.6.0.2")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.6.0-beta.2")]
 partial class Pulse {
- const string Current="v0.6.0-beta.1";
+ const string Current="v0.6.0-beta.2";
  const string Repo="zoomprog/BatteryWidget";
  Rectangle updateButton {get{return available?new Rectangle(178,6,98,28):Rectangle.Empty;}}
  string updateText="Обновить";
@@ -85,6 +85,32 @@ partial class Pulse {
   }
   return bytes;
  }
+ // Only the updater's GUID-named artifacts are eligible. Never traverse folders.
+ static void CleanUpdates(string folder,bool legacyTemp){
+  try{
+   if((File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)return;
+   foreach(string path in Directory.EnumerateFiles(folder,"Pulse*")){
+    string name=Path.GetFileName(path);
+    bool setup=Regex.IsMatch(name,@"\APulseSetup-[a-f0-9]{32}\.exe\z");
+    bool pending=Regex.IsMatch(name,@"\APulse\.exe\.[a-f0-9]{32}\.(bak|tmp)\z");
+    if(!setup&&(legacyTemp||!pending))continue;
+    try{
+     if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)continue;
+     if(legacyTemp){
+      var info=FileVersionInfo.GetVersionInfo(path);
+      if((info.CompanyName??"").Trim()!="zoomka"||(info.ProductName??"").Trim()!="Pulse"||
+         (info.FileDescription??"").Trim()!="Pulse Setup")continue;
+     }
+     File.Delete(path);
+    }catch(IOException){}catch(UnauthorizedAccessException){}catch(System.ComponentModel.Win32Exception){}
+   }
+  }catch(IOException){}catch(UnauthorizedAccessException){}
+ }
+ static void CleanInstalledUpdates(){
+  if(!File.Exists(Path.Combine(Application.StartupPath,"Pulse.installed")))return;
+  CleanUpdates(Application.StartupPath,false);
+  CleanUpdates(Path.GetTempPath(),true);
+ }
  static void Install(byte[] bytes){
   string exe=Application.ExecutablePath;
   string token=Guid.NewGuid().ToString("N");
@@ -130,9 +156,13 @@ partial class Pulse {
     var bytes=await Fetch(c,release,package);
     if(IsDisposed)return;
     if(installed){
-     string setup=Path.Combine(Path.GetTempPath(),"PulseSetup-"+Guid.NewGuid().ToString("N")+".exe");
+     string setup=Path.Combine(Application.StartupPath,"PulseSetup-"+Guid.NewGuid().ToString("N")+".exe");
      using(var f=new FileStream(setup,FileMode.CreateNew,FileAccess.Write,FileShare.None))f.Write(bytes,0,bytes.Length);
-     Process.Start(new ProcessStartInfo(setup,"/SILENT /NORESTART /RESTARTPULSE=1"){UseShellExecute=false,WorkingDirectory=Application.StartupPath});
+     try{
+      using(var proc=Process.Start(new ProcessStartInfo(setup,"/SILENT /NORESTART /RESTARTPULSE=1"){UseShellExecute=false,WorkingDirectory=Application.StartupPath})){
+       if(proc==null)throw new IOException("Не удалось запустить установщик.");
+      }
+     }catch{File.Delete(setup);throw;}
     }else Install(bytes);
     Close();
    }

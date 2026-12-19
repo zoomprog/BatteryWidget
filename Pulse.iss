@@ -1,4 +1,4 @@
-﻿#define Version "0.6.0-beta.1"
+﻿#define Version "0.6.0-beta.2"
 [Setup]
 AppId=zoomka.BatteryWidget.Pulse
 AppName=Pulse
@@ -6,7 +6,7 @@ AppPublisher=zoomka
 AppPublisherURL=https://github.com/zoomprog/BatteryWidget
 AppVersion={#Version}
 AppVerName=Pulse {#Version}
-VersionInfoVersion=0.6.0.1
+VersionInfoVersion=0.6.0.2
 VersionInfoCompany=zoomka
 DefaultDirName={localappdata}\Pulse
 DisableDirPage=yes
@@ -50,11 +50,43 @@ Filename: "{app}\Pulse.exe"; Parameters: "--close-for-setup"; Flags: runhidden w
 Type: files; Name: "{app}\position.txt"
 Type: files; Name: "{app}\Icons\Pulse-052.ico"
 Type: dirifempty; Name: "{app}\Icons"
+Type: dirifempty; Name: "{app}"
 
 [Code]
 function RestartPulse: Boolean;
 begin
   Result := ExpandConstant('{param:RESTARTPULSE|0}') = '1';
+end;
+
+{ Also clean interrupted updates if the main EXE has already been removed. }
+procedure ClearUpdateFiles;
+var
+  F: TFindRec;
+  Token, Dir: String;
+  I: Integer;
+  Valid: Boolean;
+begin
+  Dir := AddBackslash(ExpandConstant('{app}'));
+  if not FindFirst(Dir + 'Pulse*', F) then exit;
+  try
+    repeat
+      if (F.Attributes and ($10 or $400)) = 0 then begin
+        Token := '';
+        if (Length(F.Name) = 47) and (Copy(F.Name, 1, 11) = 'PulseSetup-') and
+           (Copy(F.Name, 44, 4) = '.exe') then
+          Token := Copy(F.Name, 12, 32);
+        if (Length(F.Name) = 46) and (Copy(F.Name, 1, 10) = 'Pulse.exe.') and
+           ((Copy(F.Name, 43, 4) = '.bak') or (Copy(F.Name, 43, 4) = '.tmp')) then
+          Token := Copy(F.Name, 11, 32);
+        Valid := Length(Token) = 32;
+        for I := 1 to Length(Token) do
+          if Pos(Copy(Token,I,1), '0123456789abcdef') = 0 then Valid := False;
+        if Valid then DeleteFile(Dir + F.Name);
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);
@@ -63,6 +95,7 @@ var
   Shortcut: String;
 begin
   if Step <> usUninstall then exit;
+  ClearUpdateFiles;
   Shortcut := ExpandConstant('{userstartup}\Pulse.lnk');
   if not FileExists(Shortcut) then exit;
   try

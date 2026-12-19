@@ -49,6 +49,7 @@ partial class Pulse:Form {
      try{if(gate.WaitOne(5000))gate.ReleaseMutex();}catch(System.Threading.AbandonedMutexException){}
     }
    }
+   CleanInstalledUpdates();
    return;
   }
   Application.EnableVisualStyles();
@@ -57,6 +58,10 @@ partial class Pulse:Form {
    try{if(!mutex.WaitOne(restart?12000:0))return;}catch(System.Threading.AbandonedMutexException){}
    try{
     var app=new Pulse();
+    app.Shown+=async (s,e)=>{
+     await Task.Delay(5000);
+     if(!app.IsDisposed&&!app.checking)await Task.Run((Action)CleanInstalledUpdates);
+    };
     if(restart)app.Shown+=(s,e)=>{
      try{File.Delete(Application.ExecutablePath+"."+args[1]+".bak");}catch(IOException){}catch(UnauthorizedAccessException){}
     };
