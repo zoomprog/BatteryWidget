@@ -1,5 +1,7 @@
 <div align="center">
 
+**Русский** &nbsp; | &nbsp; [English](README.en.md)
+
 # ⚡ Pulse
 
 **Заряд мыши, наушников и геймпада — одним взглядом.**
