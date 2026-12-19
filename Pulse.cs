@@ -70,7 +70,7 @@ partial class Pulse:Form {
   menu.Items.Add("Обновить заряд",null,(s,e)=>Poll());
   var pin=new ToolStripMenuItem("Поверх окон"){Checked=TopMost,CheckOnClick=true};
   pin.Click+=(s,e)=>{TopMost=pin.Checked;Save();};menu.Items.Add(pin);
-  menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;Setup(menu);SetupUpdates(menu);
+  menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;Setup(menu);SetupUpdates(menu);SetupStartup(menu);
   MouseDown+=(s,e)=>{moving=e.Button==MouseButtons.Left&&!updateButton.Contains(e.Location)&&!eye.Contains(e.Location)&&RowAt(e.Location)<0;offset=e.Location;};
   MouseMove+=(s,e)=>{if(moving)Location=new Point(Cursor.Position.X-offset.X,Cursor.Position.Y-offset.Y);};
   MouseUp+=(s,e)=>{if(moving)Save();moving=false;};
