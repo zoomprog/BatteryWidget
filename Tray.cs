@@ -4,6 +4,32 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 partial class Pulse {
+ // WinForms creates hidden owner windows for ShowInTaskbar=false.
+ // Supply both icon sizes to these owners and the tray message window too.
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ static extern bool EnumThreadWindows(uint id,WindowCallback callback,IntPtr data);
+ delegate bool WindowCallback(IntPtr hwnd,IntPtr data);
+ [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+ static extern uint GetCurrentThreadId();
+ [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+ static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder name,int length);
+ [System.Runtime.InteropServices.DllImport("user32.dll")]
+ static extern IntPtr SendMessage(IntPtr hwnd,int message,IntPtr size,IntPtr value);
+ static Icon smallIcon,largeIcon;
+ static void SetWindowIcons(){
+  if(smallIcon==null){
+   smallIcon=new Icon(Icon.ExtractAssociatedIcon(Application.ExecutablePath),SystemInformation.SmallIconSize);
+   largeIcon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  }
+  var name=new System.Text.StringBuilder(256);
+  EnumThreadWindows(GetCurrentThreadId(),(hwnd,data)=>{
+   if(GetClassName(hwnd,name,name.Capacity)>0&&name.ToString().StartsWith("WindowsForms10.Window.",StringComparison.Ordinal)){
+    SendMessage(hwnd,0x80,IntPtr.Zero,smallIcon.Handle);
+    SendMessage(hwnd,0x80,new IntPtr(1),largeIcon.Handle);
+   }
+   return true;
+  },IntPtr.Zero);
+ }
  readonly NotifyIcon tray=new NotifyIcon();
  readonly ToolTip hint=new ToolTip();
  readonly Rectangle eye=new Rectangle(281,5,34,30);
@@ -51,6 +77,7 @@ partial class Pulse {
   foreach(var row in rows)text+="\n"+row.Name+"  "+(row.Percent<0?row.Status:row.Percent+"%");
   tray.Text=text.Length>63?text.Substring(0,62)+"…":text;
   if(showStrip)strip.RefreshLayout();else strip.Hide();
+  SetWindowIcons();
  }
  class Strip:Form {
   readonly Pulse main;
