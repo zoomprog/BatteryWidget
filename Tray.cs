@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -33,7 +33,7 @@ partial class Pulse {
  readonly NotifyIcon tray=new NotifyIcon();
  readonly ToolTip hint=new ToolTip();
  readonly Rectangle eye=new Rectangle(281,5,34,30);
- readonly ToolStripMenuItem compact=new ToolStripMenuItem("Заряд слева над панелью задач");
+ readonly ToolStripMenuItem compact=new ToolStripMenuItem("Мини-панель");
  Strip strip;
  bool showStrip;
  static Color mint=Color.FromArgb(97,232,174),muted=Color.FromArgb(158,169,193);
@@ -67,17 +67,17 @@ partial class Pulse {
   toggle.Click+=(s,e)=>Toggle();
   menu.Opening+=(s,e)=>toggle.Text=Visible?"Свернуть в трей":"Открыть Pulse";
   menu.Items.Insert(0,toggle);menu.Items.Insert(1,compact);
-  menu.Items.Insert(2,new ToolStripSeparator());
+  menu.Items.Insert(2,new ToolStripMenuItem("Настройки мини-панели…",null,(s,e)=>ShowPanelOptions()));menu.Items.Insert(3,new ToolStripSeparator());
   menu.Items.Insert(menu.Items.Count-1,new ToolStripSeparator());
   MouseMove+=(s,e)=>{
    int i=RowAt(e.Location);bool over=updateButton.Contains(e.Location)||i>=0||eye.Contains(e.Location);
    Cursor=over?Cursors.Hand:Cursors.Default;
-   string text=updateButton.Contains(e.Location)?"Проверить обновления Pulse · "+Current:i>=0?(hidden.Contains(KeyAt(i))?"Показать в трее":"Скрыть из трея"):over?(showStrip?"Скрыть мини-панель":"Показать заряд слева"):"";
+   string text=updateButton.Contains(e.Location)?"Проверить обновления Pulse · "+Current:i>=0?(hidden.Contains(KeyAt(i))?"Показать в трее":"Скрыть из трея"):over?(showStrip?"Скрыть мини-панель":"Показать мини-панель"):"";
    if(hint.GetToolTip(this)!=text)hint.SetToolTip(this,text);
   };
   MouseClick+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;int i=RowAt(e.Location);if(updateButton.Contains(e.Location))CheckUpdate();else if(i>=0)SwitchRow(i);else if(eye.Contains(e.Location))Eye();};
   Shown+=(s,e)=>{if(showStrip)Hide();Sync();};
-  FormClosed+=(s,e)=>{foreach(string id in new System.Collections.Generic.List<string>(badges.Keys))Drop(id);tray.Visible=false;tray.Dispose();strip.Dispose();hint.Dispose();menu.Dispose();};
+  FormClosed+=(s,e)=>{foreach(string id in new System.Collections.Generic.List<string>(badges.Keys))Drop(id);tray.Visible=false;tray.Dispose();if(preferences!=null)preferences.Dispose();strip.Dispose();hint.Dispose();menu.Dispose();};
  }
  void Sync(){
   UpdateBadges();compact.Checked=showStrip;
@@ -87,46 +87,50 @@ partial class Pulse {
   if(showStrip)strip.RefreshLayout();else strip.Hide();
   SetWindowIcons();
  }
- class Strip:Form {
+ partial class Strip:Form {
   readonly Pulse main;
   protected override bool ShowWithoutActivation{get{return true;}}
   public Strip(Pulse owner){
    main=owner;Icon=owner.Icon;DoubleBuffered=true;FormBorderStyle=FormBorderStyle.None;
    ShowInTaskbar=false;TopMost=true;BackColor=owner.BackColor;StartPosition=FormStartPosition.Manual;
    Cursor=Cursors.Hand;
-   MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)main.Eye();};
+   MouseEnter+=(s,e)=>Expand(true);
+   MouseLeave+=(s,e)=>Expand(false);
+   VisibleChanged+=(s,e)=>{if(!Visible)expanded=false;};
+   MouseClick+=(s,e)=>{
+    if(e.Button!=MouseButtons.Left)return;
+    if(GearHit(e.Location))main.ShowPanelOptions();else main.Eye();
+   };
    FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;main.Eye();}};
   }
+  bool expanded;
+  bool RightCorner{get{return main.corner%2!=0;}}
+  int ToolsLeft{get{return RightCorner?0:Width-78;}}
+  bool GearHit(Point p){return expanded&&p.Y<40&&p.X>=ToolsLeft+2&&p.X<ToolsLeft+39;}
+  public void Expand(bool value){
+   if(expanded==value||!Visible)return;
+   expanded=value;
+   RefreshLayout(false);
+  }
   int columns;
-  public void RefreshLayout(){
+  public void RefreshLayout(bool checkPointer=true){
    var area=Screen.PrimaryScreen.WorkingArea;
-   columns=Math.Max(1,Math.Min(main.rows.Count,(area.Width-78)/91));
+   columns=Math.Max(1,Math.Min(main.rows.Count,(area.Width-112)/91));
    int h=40*((main.rows.Count+columns-1)/columns);
-   Bounds=new Rectangle(area.Left+12,area.Bottom-h-8,54+columns*91,h);
+   Bounds=Placement(area,(expanded?88:20)+columns*91,h,main.corner);
+   if(checkPointer&&expanded&&!Bounds.Contains(Cursor.Position)){
+    expanded=false;
+    Bounds=Placement(area,20+columns*91,h,main.corner);
+   }
+   BackColor=main.Pick("@background",main.BackColor);
+
    using(var p=new GraphicsPath()){
     p.AddArc(0,0,28,28,180,90);p.AddArc(Width-28,0,28,28,270,90);
     p.AddArc(Width-28,h-28,28,28,0,90);p.AddArc(0,h-28,28,28,90,90);
     p.CloseFigure();Region=new Region(p);
    }
    if(!Visible)Show();
-   Invalidate();
-  }
-  protected override void OnPaint(PaintEventArgs e){
-   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-   g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-   DrawEye(g,Width-22,20,true,mint);
-   using(var divider=new Pen(Color.FromArgb(51,58,74)))g.DrawLine(divider,Width-44,11,Width-44,29);
-   for(int i=0;i<main.rows.Count;i++){
-    var row=main.rows[i];int v=row.Percent;
-    int x=10+i%columns*91,y=20+i/columns*40;
-    var c=Tint(i,v);
-    if(i%columns!=0)using(var line=new Pen(Color.FromArgb(51,58,74)))g.DrawLine(line,x,y-9,x,y+9);
-    var state=g.Save();
-    g.TranslateTransform(x+19,y);g.ScaleTransform(.74f,.74f);g.TranslateTransform(-46,0);
-    using(var pen=new Pen(c,2.4f))Glyph(g,pen,i,0,row);
-    g.Restore(state);
-    main.LabelAt(g,v>=0?v+"%":row.Status=="Заряжается"?"⚡":"—",x+36,y-11,16,c,true);
-   }
+   RenderStrip();
   }
  }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -15,10 +15,10 @@ using System.Diagnostics;
 [assembly:System.Reflection.AssemblyTitle("Pulse")]
 [assembly:System.Reflection.AssemblyProduct("Pulse")]
 [assembly:System.Reflection.AssemblyDescription("BatteryWidget")]
-[assembly:System.Reflection.AssemblyFileVersion("0.6.0.4")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.6.0-beta.4")]
+[assembly:System.Reflection.AssemblyFileVersion("0.7.0.4")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.7.0-beta.4")]
 partial class Pulse {
- const string Current="v0.6.0-beta.4";
+ const string Current="v0.7.0-beta.4";
  const string Repo="zoomprog/BatteryWidget";
  Rectangle updateButton {get{return available?new Rectangle(178,6,98,28):Rectangle.Empty;}}
  string updateText="Обновить";

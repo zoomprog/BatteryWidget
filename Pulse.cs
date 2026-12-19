@@ -84,7 +84,7 @@ partial class Pulse:Form {
    var s=File.ReadAllLines(file);
    Point pt=new Point(int.Parse(s[0]),int.Parse(s[1]));
    if(Screen.FromPoint(pt).WorkingArea.Contains(new Rectangle(pt,Size)))Location=pt;
-   TopMost=bool.Parse(s[2]);if(s.Length>3)showStrip=bool.Parse(s[3]);for(int i=4;i<s.Length;i++){if(s[i]=="!manual")hourly=false;else if(s[i].StartsWith("!seen:"))notified=s[i].Substring(6);else if(s[i].StartsWith("!low:"))warned.Add(s[i].Substring(5));else hidden.Add(s[i]);}
+   TopMost=bool.Parse(s[2]);if(s.Length>3)showStrip=bool.Parse(s[3]);for(int i=4;i<s.Length;i++){if(s[i]=="!manual")hourly=false;else if(s[i].StartsWith("!seen:"))notified=s[i].Substring(6);else if(s[i].StartsWith("!low:"))warned.Add(s[i].Substring(5));else if(s[i].StartsWith("!panel|")||s[i].StartsWith("!color|"))ReadStyle(s[i]);else hidden.Add(s[i]);}
   }catch{}
   rows.Add(new Peripheral("PRO X 2","Поиск…"));
   rows.Add(new Peripheral("Razer","Поиск…"));
@@ -103,7 +103,7 @@ partial class Pulse:Form {
   timer.Interval=(int)TimeSpan.FromMinutes(30).TotalMilliseconds;timer.Tick+=(s,e)=>Poll();Shown+=(s,e)=>{Poll();timer.Start();};
   FormClosed+=(s,e)=>{timer.Dispose();changes.Dispose();};
  }
- void Save(){try{var settings=new System.Collections.Generic.List<string>{Left.ToString(),Top.ToString(),TopMost.ToString(),showStrip.ToString()};settings.AddRange(hidden);foreach(string key in warned)settings.Add("!low:"+key);if(!hourly)settings.Add("!manual");if(notified!="")settings.Add("!seen:"+notified);File.WriteAllLines(file,settings);}catch(IOException){}catch(UnauthorizedAccessException){}}
+ void Save(){try{var settings=new System.Collections.Generic.List<string>{Left.ToString(),Top.ToString(),TopMost.ToString(),showStrip.ToString()};WriteStyle(settings);settings.AddRange(hidden);foreach(string key in warned)settings.Add("!low:"+key);if(!hourly)settings.Add("!manual");if(notified!="")settings.Add("!seen:"+notified);File.WriteAllLines(file,settings);}catch(IOException){}catch(UnauthorizedAccessException){}}
  const int LowThreshold=20;
  readonly System.Collections.Generic.HashSet<string> warned=new System.Collections.Generic.HashSet<string>();
  bool updateBalloon;
