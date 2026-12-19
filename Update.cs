@@ -11,12 +11,12 @@ using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Diagnostics;
 
-[assembly:System.Reflection.AssemblyFileVersion("0.3.0.2")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.3.0-beta.2")]
+[assembly:System.Reflection.AssemblyFileVersion("0.3.0.3")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.3.0-beta.3")]
 partial class Pulse {
- const string Current="v0.3.0-beta.2";
+ const string Current="v0.3.0-beta.3";
  const string Repo="zoomprog/BatteryWidget";
- readonly Rectangle updateButton=new Rectangle(178,6,98,28);
+ Rectangle updateButton {get{return available?new Rectangle(178,6,98,28):Rectangle.Empty;}}
  string updateText="Обновить";
  bool checking, hourly=true, available;
  string notified="";
@@ -28,22 +28,27 @@ partial class Pulse {
    if(hourly)CheckUpdate(true);
   };
   menu.Items.Insert(3,option);
+  var check=new ToolStripMenuItem("Проверить обновления Pulse…");
+  check.Click+=(s,e)=>{if(!Visible)Toggle();CheckUpdate();};
+  menu.Opening+=(s,e)=>check.Enabled=!checking;
+  menu.Items.Insert(3,check);
   updateTimer.Tick+=(s,e)=>CheckUpdate(true);
   Shown+=(s,e)=>{if(hourly){updateTimer.Start();CheckUpdate(true);}};
   tray.BalloonTipClicked+=(s,e)=>{if(!Visible)Toggle();CheckUpdate();};
   FormClosed+=(s,e)=>updateTimer.Dispose();
  }
  void PaintUpdate(Graphics g){
+  if(!available)return;
   using(var path=new GraphicsPath()){
    path.AddArc(178,6,28,28,90,180);path.AddArc(248,6,28,28,270,180);path.CloseFigure();
-   using(var b=new SolidBrush(available?Color.FromArgb(40,84,66):Color.FromArgb(29,60,62)))g.FillPath(b,path);
+   using(var b=new SolidBrush(Color.FromArgb(40,84,66)))g.FillPath(b,path);
   }
   using(var p=new Pen(mint,1.6f)){
    p.StartCap=p.EndCap=LineCap.Round;
    g.DrawLine(p,194,14,194,22);g.DrawLines(p,new[]{new Point(190,19),new Point(194,23),new Point(198,19)});
    g.DrawLine(p,189,26,199,26);
   }
-  if(available)using(var dot=new SolidBrush(Color.Gold))g.FillEllipse(dot,266,5,8,8);
+  using(var dot=new SolidBrush(Color.Gold))g.FillEllipse(dot,266,5,8,8);
   LabelAt(g,updateText,205,12,12,mint,true);
  }
  public class Asset {public string name{get;set;} public long size{get;set;} public string digest{get;set;}}
@@ -102,7 +107,7 @@ partial class Pulse {
    using(var c=Client()){
     var release=await Latest(c);
     if(IsDisposed)return;
-    available=Order(release.tag_name)>Order(Current);
+    available=Order(release.tag_name)>Order(Current);Invalidate();
     if(silent){
      if(hourly&&available&&notified!=release.tag_name){
       notified=release.tag_name;Save();
