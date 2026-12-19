@@ -35,16 +35,24 @@ partial class Pulse {
  readonly Rectangle eye=new Rectangle(281,5,34,30);
  readonly ToolStripMenuItem compact=new ToolStripMenuItem("Заряд слева над панелью задач");
  Strip strip;
- bool showStrip=true;
+ bool showStrip;
  static Color mint=Color.FromArgb(97,232,174),muted=Color.FromArgb(158,169,193);
  static Color Tint(int i,int v){
   return v<0?muted:v<=15?Color.Salmon:i==0?Color.FromArgb(102,207,255):i==1?mint:Color.FromArgb(192,163,255);
  }
  void Toggle(){
+  if(showStrip){Eye();return;}
   if(Visible)Hide();else{Show();Activate();BringToFront();}
  }
  void Eye(){
-  showStrip=!showStrip;Save();Sync();Invalidate();
+  showStrip=!showStrip;
+  if(showStrip){
+   Hide();
+  }else{
+   strip.Hide();
+   Show();Activate();BringToFront();
+  }
+  Save();Sync();Invalidate();
  }
  void EyeArt(Graphics g){DrawEye(g,298,20,showStrip,mint);}
  void Setup(ContextMenuStrip menu){
@@ -68,7 +76,7 @@ partial class Pulse {
    if(hint.GetToolTip(this)!=text)hint.SetToolTip(this,text);
   };
   MouseClick+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;int i=RowAt(e.Location);if(updateButton.Contains(e.Location))CheckUpdate();else if(i>=0)SwitchRow(i);else if(eye.Contains(e.Location))Eye();};
-  Shown+=(s,e)=>Sync();
+  Shown+=(s,e)=>{if(showStrip)Hide();Sync();};
   FormClosed+=(s,e)=>{foreach(string id in new System.Collections.Generic.List<string>(badges.Keys))Drop(id);tray.Visible=false;tray.Dispose();strip.Dispose();hint.Dispose();menu.Dispose();};
  }
  void Sync(){
@@ -86,15 +94,15 @@ partial class Pulse {
    main=owner;Icon=owner.Icon;DoubleBuffered=true;FormBorderStyle=FormBorderStyle.None;
    ShowInTaskbar=false;TopMost=true;BackColor=owner.BackColor;StartPosition=FormStartPosition.Manual;
    Cursor=Cursors.Hand;
-   MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)main.Toggle();};
+   MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)main.Eye();};
    FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;main.Eye();}};
   }
   int columns;
   public void RefreshLayout(){
    var area=Screen.PrimaryScreen.WorkingArea;
-   columns=Math.Max(1,Math.Min(main.rows.Count,(area.Width-44)/91));
+   columns=Math.Max(1,Math.Min(main.rows.Count,(area.Width-78)/91));
    int h=40*((main.rows.Count+columns-1)/columns);
-   Bounds=new Rectangle(area.Left+12,area.Bottom-h-8,20+columns*91,h);
+   Bounds=new Rectangle(area.Left+12,area.Bottom-h-8,54+columns*91,h);
    using(var p=new GraphicsPath()){
     p.AddArc(0,0,28,28,180,90);p.AddArc(Width-28,0,28,28,270,90);
     p.AddArc(Width-28,h-28,28,28,0,90);p.AddArc(0,h-28,28,28,90,90);
@@ -106,6 +114,8 @@ partial class Pulse {
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
    g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+   DrawEye(g,Width-22,20,true,mint);
+   using(var divider=new Pen(Color.FromArgb(51,58,74)))g.DrawLine(divider,Width-44,11,Width-44,29);
    for(int i=0;i<main.rows.Count;i++){
     var row=main.rows[i];int v=row.Percent;
     int x=10+i%columns*91,y=20+i/columns*40;
