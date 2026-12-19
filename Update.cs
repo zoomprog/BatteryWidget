@@ -15,10 +15,10 @@ using System.Diagnostics;
 [assembly:System.Reflection.AssemblyTitle("Pulse")]
 [assembly:System.Reflection.AssemblyProduct("Pulse")]
 [assembly:System.Reflection.AssemblyDescription("BatteryWidget")]
-[assembly:System.Reflection.AssemblyFileVersion("0.6.0.2")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.6.0-beta.2")]
+[assembly:System.Reflection.AssemblyFileVersion("0.6.0.3")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.6.0-beta.3")]
 partial class Pulse {
- const string Current="v0.6.0-beta.2";
+ const string Current="v0.6.0-beta.3";
  const string Repo="zoomprog/BatteryWidget";
  Rectangle updateButton {get{return available?new Rectangle(178,6,98,28):Rectangle.Empty;}}
  string updateText="Обновить";
@@ -38,7 +38,7 @@ partial class Pulse {
   menu.Items.Insert(3,check);
   updateTimer.Tick+=(s,e)=>CheckUpdate(true);
   Shown+=(s,e)=>{if(hourly){updateTimer.Start();CheckUpdate(true);}};
-  tray.BalloonTipClicked+=(s,e)=>{if(!Visible)Toggle();CheckUpdate();};
+  tray.BalloonTipClicked+=(s,e)=>{if(!Visible)Toggle();if(updateBalloon)CheckUpdate();else Activate();};
   FormClosed+=(s,e)=>updateTimer.Dispose();
  }
  void PaintUpdate(Graphics g){
@@ -141,6 +141,7 @@ partial class Pulse {
     if(silent){
      if(hourly&&available&&notified!=release.tag_name){
       notified=release.tag_name;Save();
+      updateBalloon=true;
       tray.ShowBalloonTip(10000,"Доступна новая версия Pulse",notified+" · Нажмите, чтобы проверить и установить обновление.",ToolTipIcon.Info);
      }
      return;
