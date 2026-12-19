@@ -35,10 +35,18 @@ partial class Pulse:Form {
  bool busy;
  Point offset;
  bool moving;
- [STAThread] static void Main(){
+ [STAThread] static void Main(string[] args){
   Application.EnableVisualStyles();
   using(var mutex=new System.Threading.Mutex(false,@"Local\PeripheralPulseWidget")){
-   if(mutex.WaitOne(0,true))Application.Run(new Pulse());
+   bool restart=args.Length==2&&args[0]=="--updated"&&System.Text.RegularExpressions.Regex.IsMatch(args[1],@"\A[a-f0-9]{32}\z");
+   try{if(!mutex.WaitOne(restart?12000:0))return;}catch(System.Threading.AbandonedMutexException){}
+   try{
+    var app=new Pulse();
+    if(restart)app.Shown+=(s,e)=>{
+     try{File.Delete(Application.ExecutablePath+"."+args[1]+".bak");}catch(IOException){}catch(UnauthorizedAccessException){}
+    };
+    Application.Run(app);
+   }finally{mutex.ReleaseMutex();}
   }
  }
  Pulse(){
@@ -59,14 +67,14 @@ partial class Pulse:Form {
   MouseWheel+=(s,e)=>{first-=Math.Sign(e.Delta);Fit();};
   changes.Tick+=(s,e)=>{if(!busy){changes.Stop();Poll();}};
   var menu=new ContextMenuStrip();
-  menu.Items.Add("Обновить",null,(s,e)=>Poll());
+  menu.Items.Add("Обновить заряд",null,(s,e)=>Poll());
   var pin=new ToolStripMenuItem("Поверх окон"){Checked=TopMost,CheckOnClick=true};
   pin.Click+=(s,e)=>{TopMost=pin.Checked;Save();};menu.Items.Add(pin);
   menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;Setup(menu);
-  MouseDown+=(s,e)=>{moving=e.Button==MouseButtons.Left&&!eye.Contains(e.Location)&&RowAt(e.Location)<0;offset=e.Location;};
+  MouseDown+=(s,e)=>{moving=e.Button==MouseButtons.Left&&!updateButton.Contains(e.Location)&&!eye.Contains(e.Location)&&RowAt(e.Location)<0;offset=e.Location;};
   MouseMove+=(s,e)=>{if(moving)Location=new Point(Cursor.Position.X-offset.X,Cursor.Position.Y-offset.Y);};
   MouseUp+=(s,e)=>{if(moving)Save();moving=false;};
-  MouseDoubleClick+=(s,e)=>{if(!eye.Contains(e.Location)&&RowAt(e.Location)<0)Poll();};
+  MouseDoubleClick+=(s,e)=>{if(!updateButton.Contains(e.Location)&&!eye.Contains(e.Location)&&RowAt(e.Location)<0)Poll();};
   timer.Interval=(int)TimeSpan.FromMinutes(30).TotalMilliseconds;timer.Tick+=(s,e)=>Poll();Shown+=(s,e)=>{Poll();timer.Start();};
   FormClosed+=(s,e)=>{timer.Dispose();changes.Dispose();};
  }
@@ -123,9 +131,9 @@ partial class Pulse:Form {
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
   g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
   Color muted=Color.FromArgb(158,169,193), track=Color.FromArgb(47,53,70);
-  g.DrawIcon(Icon,new Rectangle(17,10,20,20));EyeArt(g);LabelAt(g,"P U L S E",45,12,12,Color.White,true);
+  g.DrawIcon(Icon,new Rectangle(17,10,20,20));EyeArt(g);PaintUpdate(g);LabelAt(g,"P U L S E",45,12,12,Color.White,true);
   LabelAt(g,updated,323,12,13,muted);
-  if(rows.Count>visible)LabelAt(g,"↕  "+(first+1)+"–"+(first+visible)+" / "+rows.Count,135,12,13,muted);
+  if(rows.Count>visible)LabelAt(g,"↕  "+(first+1)+"–"+(first+visible)+" / "+rows.Count,107,13,11,muted);
   for(int j=0;j<visible;j++){
    int i=first+j;
    Peripheral row=rows[i];

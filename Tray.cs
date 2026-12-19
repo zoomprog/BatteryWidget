@@ -36,12 +36,12 @@ partial class Pulse {
   menu.Items.Insert(2,new ToolStripSeparator());
   menu.Items.Insert(menu.Items.Count-1,new ToolStripSeparator());
   MouseMove+=(s,e)=>{
-   int i=RowAt(e.Location);bool over=i>=0||eye.Contains(e.Location);
+   int i=RowAt(e.Location);bool over=updateButton.Contains(e.Location)||i>=0||eye.Contains(e.Location);
    Cursor=over?Cursors.Hand:Cursors.Default;
-   string text=i>=0?(hidden.Contains(KeyAt(i))?"Показать в трее":"Скрыть из трея"):over?(showStrip?"Скрыть мини-панель":"Показать заряд слева"):"";
+   string text=updateButton.Contains(e.Location)?"Проверить обновления Pulse · "+Current:i>=0?(hidden.Contains(KeyAt(i))?"Показать в трее":"Скрыть из трея"):over?(showStrip?"Скрыть мини-панель":"Показать заряд слева"):"";
    if(hint.GetToolTip(this)!=text)hint.SetToolTip(this,text);
   };
-  MouseClick+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;int i=RowAt(e.Location);if(i>=0)SwitchRow(i);else if(eye.Contains(e.Location))Eye();};
+  MouseClick+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;int i=RowAt(e.Location);if(updateButton.Contains(e.Location))CheckUpdate();else if(i>=0)SwitchRow(i);else if(eye.Contains(e.Location))Eye();};
   Shown+=(s,e)=>Sync();
   FormClosed+=(s,e)=>{foreach(string id in new System.Collections.Generic.List<string>(badges.Keys))Drop(id);tray.Visible=false;tray.Dispose();strip.Dispose();hint.Dispose();menu.Dispose();};
  }

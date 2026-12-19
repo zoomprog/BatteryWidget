@@ -1,0 +1,105 @@
+﻿using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Web.Script.Serialization;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+using System.Threading.Tasks;
+using System.Diagnostics;
+
+[assembly:System.Reflection.AssemblyFileVersion("0.3.0.1")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.3.0-beta.1")]
+partial class Pulse {
+ const string Current="v0.3.0-beta.1";
+ const string Repo="zoomprog/BatteryWidget";
+ readonly Rectangle updateButton=new Rectangle(178,6,98,28);
+ string updateText="Обновить";
+ bool checking;
+ void PaintUpdate(Graphics g){
+  using(var path=new GraphicsPath()){
+   path.AddArc(178,6,28,28,90,180);path.AddArc(248,6,28,28,270,180);path.CloseFigure();
+   using(var b=new SolidBrush(Color.FromArgb(29,60,62)))g.FillPath(b,path);
+  }
+  using(var p=new Pen(mint,1.6f)){
+   p.StartCap=p.EndCap=LineCap.Round;
+   g.DrawLine(p,194,14,194,22);g.DrawLines(p,new[]{new Point(190,19),new Point(194,23),new Point(198,19)});
+   g.DrawLine(p,189,26,199,26);
+  }
+  LabelAt(g,updateText,205,12,12,mint,true);
+ }
+ public class Asset {public string name{get;set;} public long size{get;set;} public string digest{get;set;}}
+ public class Release {public string tag_name{get;set;} public Asset[] assets{get;set;}}
+ static Version Order(string tag){
+  var m=Regex.Match(tag??"", @"\Av(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?\z");
+  if(!m.Success)throw new InvalidDataException("Неизвестный формат версии.");
+  return new Version(int.Parse(m.Groups[1].Value),int.Parse(m.Groups[2].Value),int.Parse(m.Groups[3].Value),m.Groups[4].Success?int.Parse(m.Groups[4].Value):int.MaxValue);
+ }
+ static HttpClient Client(){
+  ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12;
+  var client=new HttpClient{Timeout=TimeSpan.FromSeconds(30),MaxResponseContentBufferSize=32*1024*1024};
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("Pulse/"+Current);
+  return client;
+ }
+ static async Task<Release> Latest(HttpClient c){
+  string json=await c.GetStringAsync("https://api.github.com/repos/"+Repo+"/releases/latest");
+  return new JavaScriptSerializer().Deserialize<Release>(json);
+ }
+ static async Task<byte[]> Fetch(HttpClient c,Release release){
+  Order(release.tag_name);
+  var asset=Array.Find(release.assets,a=>a.name=="Pulse.exe");
+  if(asset==null||asset.size<1||asset.size>c.MaxResponseContentBufferSize||string.IsNullOrEmpty(asset.digest))
+   throw new InvalidDataException("В релизе нет проверяемой сборки Pulse.exe.");
+  var bytes=await c.GetByteArrayAsync("https://github.com/"+Repo+"/releases/download/"+release.tag_name+"/Pulse.exe");
+  using(var hash=SHA256.Create()){
+   string digest="sha256:"+BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","");
+   if(bytes.Length!=asset.size||!digest.Equals(asset.digest,StringComparison.OrdinalIgnoreCase))
+    throw new InvalidDataException("Контрольная сумма файла не совпала.");
+  }
+  return bytes;
+ }
+ static void Install(byte[] bytes){
+  string exe=Application.ExecutablePath;
+  string token=Guid.NewGuid().ToString("N");
+  string tmp=exe+"."+token+".tmp", backup=exe+"."+token+".bak";
+  try{
+   using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None))f.Write(bytes,0,bytes.Length);
+   File.Move(exe,backup);
+   try{
+    File.Move(tmp,exe);
+    using(var child=Process.Start(new ProcessStartInfo(exe,"--updated "+token){UseShellExecute=false,WorkingDirectory=Application.StartupPath})){
+     if(child==null||child.WaitForExit(350))throw new IOException("Новая версия не запустилась.");
+    }
+   }catch{
+    if(File.Exists(exe))File.Move(exe,tmp);
+    File.Move(backup,exe);
+    throw;
+   }
+  }finally{try{File.Delete(tmp);}catch(IOException){}}
+ }
+ async void CheckUpdate(){
+  if(checking)return;
+  checking=true;updateText="Проверка";Invalidate();
+  try{
+   using(var c=Client()){
+    var release=await Latest(c);
+    if(IsDisposed)return;
+    if(Order(release.tag_name)<=Order(Current)){
+     MessageBox.Show(this,"Установлена актуальная версия Pulse "+Current+".","Pulse",MessageBoxButtons.OK,MessageBoxIcon.Information);
+     return;
+    }
+    if(MessageBox.Show(this,"Pulse "+Current+" → "+release.tag_name+"\n\nСкачать Pulse.exe с GitHub и перезапустить виджет? Настройки сохранятся.","Обновление Pulse",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+    updateText="Загрузка";Invalidate();
+    var bytes=await Fetch(c,release);
+    if(IsDisposed)return;
+    Install(bytes);
+    Close();
+   }
+  }catch(Exception ex){
+   if(!IsDisposed)MessageBox.Show(this,"Не удалось обновить Pulse.\n"+ex.GetBaseException().Message+"\n\nПроверьте интернет и права записи в папку приложения.","Pulse",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+  }finally{checking=false;updateText="Обновить";if(!IsDisposed)Invalidate();}
+ }
+}
