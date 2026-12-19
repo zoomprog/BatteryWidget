@@ -65,14 +65,14 @@ partial class Pulse {
   compact.Click+=(s,e)=>Eye();
   var toggle=new ToolStripMenuItem();
   toggle.Click+=(s,e)=>Toggle();
-  menu.Opening+=(s,e)=>toggle.Text=Visible?"Свернуть в трей":"Открыть Pulse";
+  menu.Opening+=(s,e)=>toggle.Text=Visible?L("Свернуть в трей"):L("Открыть Pulse");
   menu.Items.Insert(0,toggle);menu.Items.Insert(1,compact);
   menu.Items.Insert(2,new ToolStripMenuItem("Настройки мини-панели…",null,(s,e)=>ShowPanelOptions()));menu.Items.Insert(3,new ToolStripSeparator());
   menu.Items.Insert(menu.Items.Count-1,new ToolStripSeparator());
   MouseMove+=(s,e)=>{
    int i=RowAt(e.Location);bool over=updateButton.Contains(e.Location)||i>=0||eye.Contains(e.Location);
    Cursor=over?Cursors.Hand:Cursors.Default;
-   string text=updateButton.Contains(e.Location)?"Проверить обновления Pulse · "+Current:i>=0?(hidden.Contains(KeyAt(i))?"Показать в трее":"Скрыть из трея"):over?(showStrip?"Скрыть мини-панель":"Показать мини-панель"):"";
+   string text=updateButton.Contains(e.Location)?L("Проверить обновления Pulse · ")+Current:i>=0?(hidden.Contains(KeyAt(i))?L("Показать в трее"):L("Скрыть из трея")):over?(showStrip?L("Скрыть мини-панель"):L("Показать мини-панель")):"";
    if(hint.GetToolTip(this)!=text)hint.SetToolTip(this,text);
   };
   MouseClick+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;int i=RowAt(e.Location);if(updateButton.Contains(e.Location))CheckUpdate();else if(i>=0)SwitchRow(i);else if(eye.Contains(e.Location))Eye();};
@@ -82,7 +82,7 @@ partial class Pulse {
  void Sync(){
   UpdateBadges();compact.Checked=showStrip;
   string text="Pulse";
-  foreach(var row in rows)text+="\n"+row.Name+"  "+(row.Percent<0?row.Status:row.Percent+"%");
+  foreach(var row in rows)text+="\n"+L(row.Name)+"  "+(row.Percent<0?L(row.Status):row.Percent+"%");
   tray.Text=text.Length>63?text.Substring(0,62)+"…":text;
   if(showStrip)strip.RefreshLayout();else strip.Hide();
   SetWindowIcons();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -80,11 +80,12 @@ partial class Pulse:Form {
   StartPosition=FormStartPosition.Manual;
   Rectangle a=Screen.PrimaryScreen.WorkingArea;
   Location=new Point(a.Right-Width-24,a.Bottom-Height-24);
+  english=false;
   try{
    var s=File.ReadAllLines(file);
    Point pt=new Point(int.Parse(s[0]),int.Parse(s[1]));
    if(Screen.FromPoint(pt).WorkingArea.Contains(new Rectangle(pt,Size)))Location=pt;
-   TopMost=bool.Parse(s[2]);if(s.Length>3)showStrip=bool.Parse(s[3]);for(int i=4;i<s.Length;i++){if(s[i]=="!manual")hourly=false;else if(s[i].StartsWith("!seen:"))notified=s[i].Substring(6);else if(s[i].StartsWith("!low:"))warned.Add(s[i].Substring(5));else if(s[i].StartsWith("!panel|")||s[i].StartsWith("!color|"))ReadStyle(s[i]);else hidden.Add(s[i]);}
+   TopMost=bool.Parse(s[2]);if(s.Length>3)showStrip=bool.Parse(s[3]);for(int i=4;i<s.Length;i++){if(s[i]=="!lang|en")english=true;else if(s[i]=="!manual")hourly=false;else if(s[i].StartsWith("!seen:"))notified=s[i].Substring(6);else if(s[i].StartsWith("!low:"))warned.Add(s[i].Substring(5));else if(s[i].StartsWith("!panel|")||s[i].StartsWith("!color|"))ReadStyle(s[i]);else hidden.Add(s[i]);}
   }catch{}
   rows.Add(new Peripheral("PRO X 2","Поиск…"));
   rows.Add(new Peripheral("Razer","Поиск…"));
@@ -95,7 +96,7 @@ partial class Pulse:Form {
   menu.Items.Add("Обновить заряд",null,(s,e)=>Poll());
   var pin=new ToolStripMenuItem("Поверх окон"){Checked=TopMost,CheckOnClick=true};
   pin.Click+=(s,e)=>{TopMost=pin.Checked;Save();};menu.Items.Add(pin);
-  menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;Setup(menu);SetupUpdates(menu);SetupStartup(menu);
+  menu.Items.Add("Закрыть",null,(s,e)=>Close());ContextMenuStrip=menu;Setup(menu);SetupUpdates(menu);SetupStartup(menu);SetupLanguage(menu);
   MouseDown+=(s,e)=>{moving=e.Button==MouseButtons.Left&&!updateButton.Contains(e.Location)&&!eye.Contains(e.Location)&&RowAt(e.Location)<0;offset=e.Location;};
   MouseMove+=(s,e)=>{if(moving)Location=new Point(Cursor.Position.X-offset.X,Cursor.Position.Y-offset.Y);};
   MouseUp+=(s,e)=>{if(moving)Save();moving=false;};
@@ -103,7 +104,7 @@ partial class Pulse:Form {
   timer.Interval=(int)TimeSpan.FromMinutes(30).TotalMilliseconds;timer.Tick+=(s,e)=>Poll();Shown+=(s,e)=>{Poll();timer.Start();};
   FormClosed+=(s,e)=>{timer.Dispose();changes.Dispose();};
  }
- void Save(){try{var settings=new System.Collections.Generic.List<string>{Left.ToString(),Top.ToString(),TopMost.ToString(),showStrip.ToString()};WriteStyle(settings);settings.AddRange(hidden);foreach(string key in warned)settings.Add("!low:"+key);if(!hourly)settings.Add("!manual");if(notified!="")settings.Add("!seen:"+notified);File.WriteAllLines(file,settings);}catch(IOException){}catch(UnauthorizedAccessException){}}
+ void Save(){try{var settings=new System.Collections.Generic.List<string>{Left.ToString(),Top.ToString(),TopMost.ToString(),showStrip.ToString()};WriteStyle(settings);if(english)settings.Add("!lang|en");settings.AddRange(hidden);foreach(string key in warned)settings.Add("!low:"+key);if(!hourly)settings.Add("!manual");if(notified!="")settings.Add("!seen:"+notified);File.WriteAllLines(file,settings);}catch(IOException){}catch(UnauthorizedAccessException){}}
  const int LowThreshold=20;
  readonly System.Collections.Generic.HashSet<string> warned=new System.Collections.Generic.HashSet<string>();
  bool updateBalloon;
@@ -122,15 +123,15 @@ partial class Pulse:Form {
   for(int i=0;i<rows.Count;i++){
    var row=rows[i];
    if(!ShouldNotify(row,KeyAt(i),warned))continue;
-   string level=row.Percent<0?"критический заряд":row.Percent+"%";
+   string level=row.Percent<0?L("критический заряд"):row.Percent+"%";
    string name=row.Name.Length>36?row.Name.Substring(0,35)+"…":row.Name;
-   messages.Add(name+" — "+level);
+   messages.Add(L(name)+" — "+level);
   }
   if(messages.Count>0){
    string body=string.Join("\n",messages.GetRange(0,Math.Min(messages.Count,3)));
-   if(messages.Count>3)body+="\nЕщё устройств: "+(messages.Count-3);
+   if(messages.Count>3)body+=L("\nЕщё устройств: ")+(messages.Count-3);
    updateBalloon=false;
-   tray.ShowBalloonTip(10000,"Pulse · Низкий заряд",body,ToolTipIcon.Warning);
+   tray.ShowBalloonTip(10000,L("Pulse · Низкий заряд"),body,ToolTipIcon.Warning);
   }
   if(previous!=warned.Count||messages.Count>0)Save();
  }
@@ -203,8 +204,8 @@ partial class Pulse:Form {
     Glyph(g,pen,i,y,row);
    }
    using(var f=new Font("Segoe UI",15,FontStyle.Bold,GraphicsUnit.Pixel))
-    TextRenderer.DrawText(g,row.Name,f,new Rectangle(85,y-23,156,23),Color.White,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
-   LabelAt(g,row.Status,88,y+3,13,muted);
+    TextRenderer.DrawText(g,L(row.Name),f,new Rectangle(85,y-23,156,23),Color.White,TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+   LabelAt(g,L(row.Status),88,y+3,13,muted);
    string n=v<0?"—":v.ToString();
    using(var font=new Font("Segoe UI",30,FontStyle.Bold,GraphicsUnit.Pixel))
    using(var brush=new SolidBrush(c))

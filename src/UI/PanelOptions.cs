@@ -73,9 +73,9 @@ partial class Pulse {
   static void Fill(Graphics g,Color c,float x,float y,float w,float h,float r){
    using(var b=new SolidBrush(c))using(var p=Round(x,y,w,h,r))g.FillPath(b,p);
   }
-  static void Caption(Graphics g,string s,Color c,int x,int y,int w,int size,bool right=false){
+  static void Caption(Graphics g,string s,Color c,int x,int y,int w,int size,bool right=false,bool center=false){
    using(var f=new Font("Segoe UI",size,FontStyle.Bold,GraphicsUnit.Pixel))
-    TextRenderer.DrawText(g,s,f,new Rectangle(x,y-12,w,24),c,TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis|(right?TextFormatFlags.Right:TextFormatFlags.Left));
+    TextRenderer.DrawText(g,L(s),f,new Rectangle(x,y-12,w,24),c,TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis|(center?TextFormatFlags.HorizontalCenter:right?TextFormatFlags.Right:TextFormatFlags.Left));
   }
   class Tile:Button {
    public Action<Graphics,bool> draw;
@@ -90,7 +90,7 @@ partial class Pulse {
    }
   }
   Button Add(Control host,string name,int x,int y,int w,int h,Action<Graphics,bool> paint,Action click){
-   var b=new Tile{Text=name,AccessibleName=name,Bounds=new Rectangle(x,y,w,h),draw=paint};
+   var b=new Tile{Text=L(name),Tag=name,AccessibleName=L(name),Bounds=new Rectangle(x,y,w,h),draw=paint};
    b.Click+=(s,e)=>click();host.Controls.Add(b);return b;
   }
   class Slide:Control {
@@ -153,7 +153,7 @@ partial class Pulse {
     UpdateColor(Color.FromArgb(channel(c.R),channel(c.G),channel(c.B)));
    }
    public Picker(PanelOptions host,string name,Color initial){
-    owner=host;title=name;Text="Pulse · Цвет";BackColor=host.BackColor;
+    owner=host;title=name;Text=L("Pulse · Цвет");BackColor=host.BackColor;
     DoubleBuffered=true;
     Bounds=new Rectangle(1,59,380,host.Height-60);
     hex=new TextBox{BorderStyle=BorderStyle.None,BackColor=host.tile,CharacterCasing=CharacterCasing.Upper,MaxLength=7,AccessibleName="HEX",Font=new Font("Consolas",12),Location=new Point(262,336),Width=88};
@@ -167,10 +167,10 @@ partial class Pulse {
      },()=>SetColor(c));
     }
     cancel=host.Add(this,"Отмена",22,Height-64,143,43,(g,h)=>{
-     Fill(g,host.tile,0,0,143,43,13);Caption(g,"Отмена",h?Color.White:muted,44,21,95,14);
+     Fill(g,host.tile,0,0,143,43,13);Caption(g,"Отмена",h?Color.White:muted,0,21,143,14,false,true);
     },()=>host.EndPick(false));
     accept=host.Add(this,"Применить",177,Height-64,183,43,(g,h)=>{
-     Fill(g,!accept.Enabled?muted:h?Color.Aquamarine:mint,0,0,183,43,13);Caption(g,"Применить",host.ink,52,21,120,14);
+     Fill(g,!accept.Enabled?muted:h?Color.Aquamarine:mint,0,0,183,43,13);Caption(g,"Применить",host.ink,0,21,183,14,false,true);
     },()=>host.EndPick(true));
     SetColor(initial);
     hex.TextChanged+=(s,e)=>{
@@ -247,8 +247,23 @@ partial class Pulse {
    foreach(Control c in Controls)c.Show();
    if(save)Apply();else Invalidate(true);
   }
+  void TranslateControls(Control parent){
+   foreach(Control c in parent.Controls){
+    string key=c.Tag as string;
+    if(key!=null){
+     c.AccessibleName=L(key);
+     if(c is Tile)c.Text=L(key);
+     if(Array.IndexOf(labels,key)>=0)main.hint.SetToolTip(c,L(key));
+    }
+    TranslateControls(c);
+   }
+  }
+  public void RefreshLanguage(){
+   Text=L("Pulse · Мини-панель");
+   TranslateControls(this);Invalidate(true);
+  }
   public PanelOptions(Pulse owner){
-   main=owner;Icon=owner.Icon;Text="Pulse · Мини-панель";
+   main=owner;Icon=owner.Icon;Text=L("Pulse · Мини-панель");
    FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;StartPosition=FormStartPosition.Manual;
    ShowInTaskbar=false;TopMost=true;BackColor=owner.BackColor;KeyPreview=true;
    int count=owner.rows.Count+1,rowsHeight=Math.Min(4,count)*44;
@@ -259,6 +274,14 @@ partial class Pulse {
    MouseDown+=(s,e)=>{drag=e.Button==MouseButtons.Left&&e.Y<62;grab=e.Location;};
    MouseUp+=(s,e)=>drag=false;
    MouseMove+=(s,e)=>{if(drag)Location=new Point(Cursor.Position.X-grab.X,Cursor.Position.Y-grab.Y);};
+   for(int lang=0;lang<2;lang++){
+    bool en=lang==1;
+    Add(this,en?"English":"Русский",250+lang*37,15,37,30,(g,h)=>{
+     bool active=english==en;
+     Fill(g,active?Color.FromArgb(25,60,55):h?Color.FromArgb(44,51,67):tile,1,1,35,28,9);
+     Caption(g,en?"EN":"RU",active?mint:h?Color.White:muted,9,15,27,12);
+    },()=>main.SetEnglish(en));
+   }
    Add(this,"Закрыть",328,12,36,36,(g,h)=>{
     if(h)Fill(g,tile,1,1,34,34,12);
     using(var p=new Pen(h?Color.White:muted,1.7f)){g.DrawLine(p,12,12,24,24);g.DrawLine(p,12,24,24,12);}
@@ -273,7 +296,7 @@ partial class Pulse {
      using(var p=new Pen(c,1.5f))using(var r=Round(19,13,39,26,4))g.DrawPath(p,r);
      Fill(g,c,n%2==0?23:40,n<2?17:30,14,5,2);
     },()=>{main.corner=n;Apply();});
-    main.hint.SetToolTip(b,labels[n]);
+    main.hint.SetToolTip(b,L(labels[n]));
    }
    var list=new Panel{Bounds=new Rectangle(22,199,338,rowsHeight),AutoScroll=true};
    Controls.Add(list);
@@ -281,14 +304,14 @@ partial class Pulse {
    for(int i=0;i<owner.rows.Count;i++)ColorRow(list,owner.KeyAt(i),owner.rows[i].Name,Tint(i,100),i+1,owner.rows[i]);
    for(int i=0;i<3;i++){
     int n=i;
-    Controls.Add(new Slide{AccessibleName=fades[n],Bounds=new Rectangle(105,lower+34+i*40,207,32),read=()=>Fade(n),
+    Controls.Add(new Slide{Tag=fades[n],AccessibleName=L(fades[n]),Bounds=new Rectangle(105,lower+34+i*40,207,32),read=()=>Fade(n),
      write=v=>{if(n==0)main.transparency=v;else if(n==1)main.numberFade=v;else main.iconFade=v;Apply();}});
    }
    Add(this,"Сбросить",22,lower+171,143,43,(g,h)=>{
-    Fill(g,h?Color.FromArgb(44,51,67):tile,0,0,143,43,13);Caption(g,"Сбросить",h?Color.White:muted,39,21,98,14);
+    Fill(g,h?Color.FromArgb(44,51,67):tile,0,0,143,43,13);Caption(g,"Сбросить",h?Color.White:muted,0,21,143,14,false,true);
    },()=>{main.palette.Clear();main.corner=2;main.transparency=main.numberFade=main.iconFade=0;Apply();});
    var done=Add(this,"Готово",177,lower+171,183,43,(g,h)=>{
-    Fill(g,h?Color.FromArgb(131,248,200):mint,0,0,183,43,13);Caption(g,"Готово",ink,66,21,100,15);
+    Fill(g,h?Color.FromArgb(131,248,200):mint,0,0,183,43,13);Caption(g,"Готово",ink,0,21,183,15,false,true);
    },Close);
    AcceptButton=done;CancelButton=done;
   }
@@ -297,7 +320,7 @@ partial class Pulse {
    using(var p=new Pen(Color.FromArgb(53,61,79)))using(var r=Round(.5f,.5f,Width-1,Height-1,20))g.DrawPath(p,r);
    g.DrawIcon(Icon,new Rectangle(23,18,24,24));
    Caption(g,"P U L S E",Color.White,57,30,80,13);
-   Caption(g,"Мини-панель",muted,140,30,170,14);
+   Caption(g,"Мини-панель",muted,139,30,109,14);
    using(var line=new Pen(Color.FromArgb(47,53,70)))g.DrawLine(line,22,58,360,58);
    if(picker!=null)return;
    Caption(g,"Положение",Color.White,23,80,180,16);
@@ -305,7 +328,7 @@ partial class Pulse {
    Caption(g,"Цвета",Color.White,23,182,180,16);
    Caption(g,"Прозрачность",Color.White,23,lower+14,280,16);
    for(int i=0;i<3;i++){
-    Caption(g,fades[i],muted,23,lower+50+i*40,82,14);
+    Caption(g,fades[i],muted,23,lower+50+i*40,85,english?13:14);
     Caption(g,Fade(i)+"%",mint,312,lower+50+i*40,47,14,true);
    }
   }

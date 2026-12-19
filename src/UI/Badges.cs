@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -99,7 +99,7 @@ partial class Pulse {
     n.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Toggle();};
     badges.Add(id,n);
    }
-   string text=row.Name+" · "+(row.Percent<0?"":row.Percent+"% · ")+row.Status;
+   string text=L(row.Name)+" · "+(row.Percent<0?"":row.Percent+"% · ")+L(row.Status);
    n.Text=text.Length>63?text.Substring(0,62)+"…":text;
    var old=n.Icon;
    n.Icon=BadgeIcon(Kind(i,row),row.Percent,Tint(i,row.Percent));

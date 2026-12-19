@@ -24,19 +24,21 @@ Prefer a clear desktop? Click the eye **next to a device** to show its battery l
 
 ## Make Pulse fit your desktop
 
-Click the gear on the mini panel or choose **Настройки мини-панели…** (Mini panel settings) from the tray menu. Pick any corner of your primary display. Use the three sliders to adjust the transparency of the background, numbers and icons independently.
+**Switch to English.** Right-click Pulse in the system tray and choose **Язык / Language → English**, or click **EN** at the top of the mini panel settings. Pulse switches immediately and remembers your choice.
+
+Click the gear on the mini panel or choose **Mini panel settings…** from the tray menu. Pick any corner of your primary display. Use the three sliders to adjust the transparency of the background, numbers and icons independently.
 
 | Position and transparency | Color picker and HEX input |
 | :---: | :---: |
-| ![Mini panel settings with three transparency sliders](docs/screenshots/settings.png) | ![Choosing a headset color inside the settings window](docs/screenshots/inline.png) |
+| ![Mini panel settings with three transparency sliders](docs/screenshots/settings-en.png) | ![Choosing a headset color inside the settings window](docs/screenshots/picker-en.png) |
 
-**Try a transparent background.** Set background transparency to 100% and leave numbers and icons at 0%. Only the device icons and battery levels will appear over your wallpaper. Click **Сбросить** (Reset) to restore the defaults.
+**Try a transparent background.** Set background transparency to 100% and leave numbers and icons at 0%. Only the device icons and battery levels will appear over your wallpaper. Click **Reset** to restore the defaults.
 
 ## Get started
 
 1. [Download the installer](https://github.com/zoomprog/BatteryWidget/releases/latest/download/PulseSetup.exe) and run it. Pulse installs for the current user in `%LOCALAPPDATA%\Pulse`. The installer uses a self-signed certificate, so Windows may display an unknown publisher warning.
 2. Plug in your USB receiver or pair your device in Windows Bluetooth settings. Double-click the full widget to refresh battery levels immediately.
-3. Drag the widget to move it. Scroll through long device lists with the mouse wheel. To launch Pulse at sign-in, right-click its tray icon and select **Запускать при входе в Windows**. You can later disable it in Task Manager under **Startup apps**.
+3. Drag the widget to move it. Scroll through long device lists with the mouse wheel. To launch Pulse at sign-in, right-click its tray icon and select **Start at sign-in**. You can later disable it in Task Manager under **Startup apps**.
 
 **When will I get a low battery alert?** Pulse checks at startup and every 30 minutes. Windows sends a notification the first time a device reports **20% or less**, unless it reports that it is charging. The alert resets once the level rises above 20%. You may see the alert some time after the battery crosses the threshold.
 
@@ -56,7 +58,7 @@ Click the gear on the mini panel or choose **Настройки мини-пан�
 
 **Why is my 2.4 GHz device missing?** The radio frequency alone tells you little about how a receiver reports battery levels. Many receivers require vendor-specific commands. Some wireless controllers appear as wired devices in Windows and provide no battery data.
 
-If you see **Нет связи** (No connection), wake the device, check the receiver and double-click the widget. If the problem persists, [open an issue](https://github.com/zoomprog/BatteryWidget/issues/new) with your device model and connection type. Mention whether Windows or the manufacturer's app shows the battery level.
+If you see **Disconnected**, wake the device, check the receiver and double-click the widget. If the problem persists, [open an issue](https://github.com/zoomprog/BatteryWidget/issues/new) with your device model and connection type. Mention whether Windows or the manufacturer's app shows the battery level.
 
 ## Updates and removal
 
