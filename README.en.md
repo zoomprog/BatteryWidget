@@ -38,7 +38,7 @@ Click the gear on the mini panel or choose **Mini panel settings…** from the t
 
 1. [Download the installer](https://github.com/zoomprog/BatteryWidget/releases/latest/download/PulseSetup.exe) and run it. Pulse installs for the current user in `%LOCALAPPDATA%\Pulse`. The installer uses a self-signed certificate, so Windows may display an unknown publisher warning.
 2. Plug in your USB receiver or pair your device in Windows Bluetooth settings. Double-click the full widget to refresh battery levels immediately.
-3. Drag the widget to move it. Scroll through long device lists with the mouse wheel. To launch Pulse at sign-in, right-click its tray icon and select **Start at sign-in**. You can later disable it in Task Manager under **Startup apps**.
+3. Drag the widget to move it. Scroll through long device lists with the mouse wheel. To launch Pulse at sign-in, check **Start Pulse when I sign in to Windows** in the installer or choose **Start at sign-in** in the tray menu. Startup is off by default. To pause it, use **Startup apps** in Task Manager. To remove the shortcut, choose **Remove from Windows startup** in the tray menu. If you delete the shortcut manually, Pulse may restore it on the next launch or update.
 
 **When will I get a low battery alert?** Pulse checks at startup and every 30 minutes. Windows sends a notification the first time a device reports **20% or less**, unless it reports that it is charging. The alert resets once the level rises above 20%. You may see the alert some time after the battery crosses the threshold.
 

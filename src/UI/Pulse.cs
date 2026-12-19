@@ -41,6 +41,13 @@ partial class Pulse:Form {
   }
  }
  [STAThread] static void Main(string[] args){
+  if(args.Length==1&&(args[0]=="--startup-on"||args[0]=="--startup-off"||args[0]=="--startup-sync")){
+   try{
+    bool? choice=args[0]=="--startup-sync"?(bool?)null:args[0]=="--startup-on";
+    SetStartup(StartupFolder(),Application.ExecutablePath,choice);
+   }catch(Exception){Environment.ExitCode=1;}
+   return;
+  }
   if(args.Length==1&&args[0]=="--close-for-setup"){
    System.Threading.EventWaitHandle signal;
    if(System.Threading.EventWaitHandle.TryOpenExisting(ExitEventName(),out signal)){
@@ -57,6 +64,8 @@ partial class Pulse:Form {
    bool restart=args.Length==2&&args[0]=="--updated"&&System.Text.RegularExpressions.Regex.IsMatch(args[1],@"\A[a-f0-9]{32}\z");
    try{if(!mutex.WaitOne(restart?12000:0))return;}catch(System.Threading.AbandonedMutexException){}
    try{
+    try{SetStartup(StartupFolder(),Application.ExecutablePath,null);}
+    catch(Exception ex){System.Diagnostics.Trace.WriteLine(ex);}
     var app=new Pulse();
     app.Shown+=async (s,e)=>{
      await Task.Delay(5000);

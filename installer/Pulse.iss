@@ -1,4 +1,4 @@
-#define Version "0.7.0-beta.5"
+#define Version "0.7.0-beta.6"
 [Setup]
 AppId=zoomka.BatteryWidget.Pulse
 AppName=Pulse
@@ -6,7 +6,7 @@ AppPublisher=zoomka
 AppPublisherURL=https://github.com/zoomprog/BatteryWidget
 AppVersion={#Version}
 AppVerName=Pulse {#Version}
-VersionInfoVersion=0.7.0.5
+VersionInfoVersion=0.7.0.6
 VersionInfoCompany=zoomka
 DefaultDirName={localappdata}\Pulse
 DisableDirPage=yes
@@ -28,8 +28,15 @@ MinVersion=10.0
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+ru.StartPulse=Запускать Pulse при входе в Windows
+en.StartPulse=Start Pulse when I sign in to Windows
+ru.StartFailed=Не удалось изменить автозагрузку Pulse. Проверьте её через меню трея.
+en.StartFailed=Could not change Pulse startup settings. Check the tray menu.
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+Name: "startup"; Description: "{cm:StartPulse}"; Flags: unchecked
 
 [Files]
 Source: "..\dist\release\Pulse.exe"; DestDir: "{app}"
@@ -47,12 +54,48 @@ Filename: "{app}\Pulse.exe"; Flags: nowait skipifnotsilent; Check: RestartPulse
 Filename: "{app}\Pulse.exe"; Parameters: "--close-for-setup"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "ClosePulse"
 
 [UninstallDelete]
+Type: files; Name: "{app}\Pulse.startup"
 Type: files; Name: "{app}\position.txt"
 Type: files; Name: "{app}\Icons\Pulse-052.ico"
 Type: dirifempty; Name: "{app}\Icons"
 Type: dirifempty; Name: "{app}"
 
 [Code]
+var
+  ExistingInstall, TasksReady: Boolean;
+
+function AlreadyInstalled: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\Pulse.installed'));
+end;
+
+procedure CurPageChanged(Page: Integer);
+begin
+  if (Page <> wpSelectTasks) or TasksReady or WizardSilent then exit;
+  TasksReady := True;
+  if AlreadyInstalled and (FileExists(ExpandConstant('{app}\Pulse.startup')) or
+     FileExists(ExpandConstant('{userstartup}\Pulse.lnk'))) then
+    WizardSelectTasks('startup')
+  else WizardSelectTasks('!startup');
+end;
+
+procedure CurStepChanged(Step: TSetupStep);
+var
+  Arg: String;
+  Code: Integer;
+begin
+  if Step = ssInstall then ExistingInstall := AlreadyInstalled;
+  if Step <> ssPostInstall then exit;
+  Arg := '--startup-sync';
+  if not (WizardSilent and ExistingInstall) then begin
+    if WizardIsTaskSelected('startup') then Arg := '--startup-on'
+    else if ExistingInstall then Arg := '--startup-off';
+  end;
+  if not Exec(ExpandConstant('{app}\Pulse.exe'), Arg, '', SW_HIDE, ewWaitUntilTerminated, Code)
+     or (Code <> 0) then
+    SuppressibleMsgBox(CustomMessage('StartFailed'), mbError, MB_OK, IDOK);
+end;
+
 function RestartPulse: Boolean;
 begin
   Result := ExpandConstant('{param:RESTARTPULSE|0}') = '1';
@@ -102,8 +145,10 @@ begin
     Shell := CreateOleObject('WScript.Shell');
     Link := Shell.CreateShortcut(Shortcut);
     if (CompareText(Link.TargetPath, ExpandConstant('{app}\Pulse.exe')) = 0)
-       and (Link.Description = 'Pulse · BatteryWidget') then
-      DeleteFile(Shortcut);
+       and (Link.Description = 'Pulse · BatteryWidget') then begin
+      if DeleteFile(Shortcut) then
+        RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder', 'Pulse.lnk');
+    end;
   except
     Log(GetExceptionMessage);
   end;
