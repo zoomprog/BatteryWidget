@@ -5,7 +5,7 @@ using System.Text;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-public class Peripheral {
+public partial class Peripheral {
  public string Name, Status, Id;
  public int Percent;
  public bool Pad;
@@ -93,7 +93,9 @@ public class Peripheral {
     items.Add(new Peripheral("Геймпад "+(i+1),status));
    }
   }catch(DllNotFoundException){}
-  WindowsDevices(items);
+  var addresses=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+  WindowsDevices(items,addresses);
+  try{BluetoothDevices(items,addresses).GetAwaiter().GetResult();}catch(Exception e){Console.WriteLine(e.Message);}
   return items;
  }
  [StructLayout(LayoutKind.Sequential)] struct Key {public Guid id;public int index;}
@@ -106,12 +108,17 @@ public class Peripheral {
   if(CM_Get_DevNode_PropertyW(dev,ref k,out type,bytes,ref size,0)!=0)return null;
   Array.Resize(ref bytes,size);return bytes;
  }
- static void WindowsDevices(List<Peripheral> items){
+ static void WindowsDevices(List<Peripheral> items,Dictionary<string,string> addresses){
   char[] ids=new char[262144];
   if(CM_Get_Device_ID_ListW(null,ids,ids.Length,256)!=0)return;
   var seen=new HashSet<string>();
   foreach(string id in new string(ids).TrimEnd('\0').Split('\0')){
    int dev;if(CM_Locate_DevNodeW(out dev,id,0)!=0)continue;
+   if(id.StartsWith("BTH",StringComparison.OrdinalIgnoreCase)){
+    var m=System.Text.RegularExpressions.Regex.Match(id,@"(?i)\\DEV_([0-9a-f]{12})(?:\\|$)");
+    var group=Prop(dev,"8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c",2);
+    if(m.Success&&group!=null)addresses[m.Groups[1].Value]="win:"+Convert.ToBase64String(group);
+   }
    var b=Prop(dev,"104ea319-6ee2-4701-bd47-8ddbf425bbe5",2);
    if(b==null||b.Length!=1||b[0]>100)continue;
    var connected=Prop(dev,"83da6326-97a6-4088-9453-a1923f573b29",15);
