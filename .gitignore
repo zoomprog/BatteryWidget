@@ -17,3 +17,10 @@ dist/
 Thumbs.db
 Desktop.ini
 .env
+
+# Local videos and private signing material
+/Shorts/
+*.pfx
+*.p12
+*.key
+*.pem

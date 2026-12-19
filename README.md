@@ -65,6 +65,15 @@
 <details>
 <summary><strong>Сборка из исходников и технические материалы</strong></summary>
 
+| Каталог | Содержимое |
+| --- | --- |
+| [src/UI](src/UI) | Основное окно, мини-панель, настройки и значки трея |
+| [src/Devices](src/Devices) | Получение заряда через USB, Bluetooth и системные службы |
+| [src/Services](src/Services) | Обновление приложения и автозагрузка Windows |
+| [assets](assets) | Иконка Pulse |
+| [installer](installer) | Сценарий Inno Setup и маркер установленной версии |
+| [docs/screenshots](docs/screenshots) | Скриншоты интерфейса |
+
 Pulse написан на C# и Windows Forms. Для сборки нужен 64-разрядный компилятор .NET Framework 4.x в Windows. Для установщика добавьте Inno Setup 7 в PATH или задайте переменную ISCC с полным путём к ISCC.exe.
 
 ```powershell

@@ -12,11 +12,11 @@ DefaultDirName={localappdata}\Pulse
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-SetupIconFile=Pulse.ico
+SetupIconFile=..\assets\Pulse.ico
 UninstallDisplayName=Pulse
 UninstallDisplayIcon={app}\Pulse.exe
 WizardStyle=modern
-OutputDir=dist\release
+OutputDir=..\dist\release
 OutputBaseFilename=PulseSetup
 Compression=lzma2
 SolidCompression=yes
@@ -32,8 +32,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
-Source: "dist\release\Pulse.exe"; DestDir: "{app}"
-Source: "installer\Pulse.installed"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\release\Pulse.exe"; DestDir: "{app}"
+Source: "Pulse.installed"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\Pulse"; Filename: "{app}\Pulse.exe"; WorkingDir: "{app}"
