@@ -15,7 +15,7 @@ partial class Pulse {
  }
  Color StripColor(int i){
   int value=rows[i].Percent;
-  return value<=15?Tint(i,value):Pick(KeyAt(i),Tint(i,100));
+  return value<=15?Tint(Kind(i,rows[i]),value):Pick(KeyAt(i),Tint(Kind(i,rows[i]),100));
  }
  void ReadStyle(string line){
   string[] p=line.Split('|');
@@ -218,7 +218,7 @@ partial class Pulse {
     if(h)Fill(g,tile,0,1,w,42,10);
     if(i>0){
      var state=g.Save();g.TranslateTransform(18,22);g.ScaleTransform(.77f,.77f);g.TranslateTransform(-46,0);
-     using(var pen=new Pen(Tint(i-1,100),2.3f))Glyph(g,pen,i-1,0,row);g.Restore(state);
+     using(var pen=new Pen(Tint(Kind(i-1,row),100),2.3f))Glyph(g,pen,i-1,0,row);g.Restore(state);
     }else{
      using(var p=new Pen(muted,1.7f))using(var r=Round(8,15,20,14,4)){g.DrawPath(p,r);g.DrawLine(p,12,20,16,20);}
     }
@@ -301,7 +301,7 @@ partial class Pulse {
    var list=new Panel{Bounds=new Rectangle(22,199,338,rowsHeight),AutoScroll=true};
    Controls.Add(list);
    ColorRow(list,"@background","Фон",main.BackColor,0,null);
-   for(int i=0;i<owner.rows.Count;i++)ColorRow(list,owner.KeyAt(i),owner.rows[i].Name,Tint(i,100),i+1,owner.rows[i]);
+   for(int i=0;i<owner.rows.Count;i++)ColorRow(list,owner.KeyAt(i),owner.rows[i].Name,Tint(Kind(i,owner.rows[i]),100),i+1,owner.rows[i]);
    for(int i=0;i<3;i++){
     int n=i;
     Controls.Add(new Slide{Tag=fades[n],AccessibleName=L(fades[n]),Bounds=new Rectangle(105,lower+34+i*40,207,32),read=()=>Fade(n),

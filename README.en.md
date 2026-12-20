@@ -46,19 +46,27 @@ Click the gear on the mini panel or choose **Mini panel settings…** from the t
 
 ## Device support
 
+[Experimental USB profiles by VID and PID](docs/compatibility.md) · [Report an issue](https://github.com/zoomprog/BatteryWidget/issues/new)
+
+Pulse also reads battery capacity from compatible controllers through Windows Gaming Input. The ≈ symbol indicates a stepped estimate. Sleeping devices may not respond.
+
 | Device | What Pulse can display |
 | --- | --- |
 | Logitech G PRO X 2 LIGHTSPEED | Percentage and charging status. Tested with the USB receiver |
 | Razer Viper V4 Pro | Percentage and charging status. Tested with the USB receiver |
 | Razer DeathAdder V4 Pro | Experimental support. Hardware testing pending |
+| ASUS ROG Keris Wireless, Keris AimPoint, Gladius III Wireless, Gladius III AimPoint, Chakram, Chakram X, Spatha X and Harpe Ace Aim Lab | Experimental support for select original USB receivers. Not yet tested on ASUS hardware |
+| USB HID | Battery Strength or Relative State of Charge if exposed in a readable standard report |
 | Flydigi VADER4 | Battery level in 20% steps, critical battery or charging status. Requires the Flydigi Space Station service |
 | Other XInput controllers | Battery level category if the driver reports it |
 | Bluetooth Classic and BLE | Percentage from Windows or the standard BLE Battery Service |
 | Other mice, keyboards and headsets | Percentage if Windows exposes the Battery Level property |
 
+Pulse no longer adds placeholder rows for PRO X 2 and Razer when they do not respond. Sleeping devices may disappear until the next refresh.
+
 **Why is my 2.4 GHz device missing?** The radio frequency alone tells you little about how a receiver reports battery levels. Many receivers require vendor-specific commands. Some wireless controllers appear as wired devices in Windows and provide no battery data.
 
-If you see **Disconnected**, wake the device, check the receiver and double-click the widget. If the problem persists, [open an issue](https://github.com/zoomprog/BatteryWidget/issues/new) with your device model and connection type. Mention whether Windows or the manufacturer's app shows the battery level.
+If a device is missing, wake the device, check the receiver and double-click the widget. If the problem persists, [open an issue](https://github.com/zoomprog/BatteryWidget/issues/new) with your device model and connection type. Mention whether Windows or the manufacturer's app shows the battery level.
 
 ## Updates and removal
 
@@ -90,6 +98,6 @@ Pulse uses C# and Windows Forms. Building requires the 64-bit .NET Framework 4.x
 
 Local builds are unsigned by default. BLE readings use the Battery Level characteristic (0x2A19) of the Battery Service (0x180F).
 
-Device protocol references include [HeadsetControl](https://github.com/Sapd/HeadsetControl), [OpenMouse](https://github.com/OpenMouse-Project/mouse-protocol) and [BatteryMonitor for Flydigi](https://github.com/JKWTCN/BatteryMonitor/blob/master/scripts/flydigi_controller_battery.py).
+Device protocol references include [Lumen](https://github.com/rahmidaniel/Lumen/blob/main/docs/protocols.md), [HeadsetControl](https://github.com/Sapd/HeadsetControl), [OpenMouse](https://github.com/OpenMouse-Project/mouse-protocol) and [BatteryMonitor for Flydigi](https://github.com/JKWTCN/BatteryMonitor/blob/master/scripts/flydigi_controller_battery.py).
 
 </details>

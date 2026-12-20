@@ -9,10 +9,10 @@ partial class Pulse {
  readonly HashSet<string> hidden=new HashSet<string>();
  readonly Dictionary<string,NotifyIcon> badges=new Dictionary<string,NotifyIcon>();
  string KeyAt(int i){
-  if(i<2)return i==0?"headset":"mouse";
+
   if(rows[i].Id!=null)return rows[i].Id;
   int copy=0;
-  for(int n=2;n<i;n++)if(rows[n].Name==rows[i].Name)copy++;
+  for(int n=0;n<i;n++)if(rows[n].Name==rows[i].Name)copy++;
   return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(rows[i].Name))+"."+copy;
  }
  int RowAt(Point pt){
@@ -35,7 +35,7 @@ partial class Pulse {
   }
  }
  static int Kind(int i,Peripheral row){
-  if(i<2)return i;
+  if(row.DeviceKind>=0)return row.DeviceKind;
   string s=row.Name.ToLowerInvariant();
   if(row.Pad||s.Contains("gamepad")||s.Contains("геймпад")||s.Contains("xbox")||s.Contains("dualsense"))return 2;
   if(s.Contains("keyboard")||s.Contains("клавиат")||s.Contains("keychron"))return 3;
@@ -102,7 +102,7 @@ partial class Pulse {
    string text=L(row.Name)+" · "+(row.Percent<0?"":row.Percent+"% · ")+L(row.Status);
    n.Text=text.Length>63?text.Substring(0,62)+"…":text;
    var old=n.Icon;
-   n.Icon=BadgeIcon(Kind(i,row),row.Percent,Tint(i,row.Percent));
+   n.Icon=BadgeIcon(Kind(i,row),row.Percent,Tint(Kind(i,row),row.Percent));
    n.Visible=true;if(old!=null)old.Dispose();
   }
   foreach(string id in unused)Drop(id);

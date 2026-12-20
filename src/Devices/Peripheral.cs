@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.IO.Pipes;
 using System.Text;
@@ -6,7 +6,8 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 public partial class Peripheral {
- public string Name, Status, Id;
+ public string Name, Status, Id, Receiver;
+ public int DeviceKind=-1;
  public int Percent;
  public bool Pad;
  public Peripheral(string name,string status,int percent=-1,bool pad=true){
@@ -96,6 +97,7 @@ public partial class Peripheral {
   var addresses=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
   WindowsDevices(items,addresses);
   try{BluetoothDevices(items,addresses).GetAwaiter().GetResult();}catch(Exception e){Console.WriteLine(e.Message);}
+  try{ControllerReports(items);}catch(Exception e){Console.WriteLine(e.Message);}
   return items;
  }
  [StructLayout(LayoutKind.Sequential)] struct Key {public Guid id;public int index;}
@@ -107,6 +109,16 @@ public partial class Peripheral {
   byte[] bytes=new byte[size];
   if(CM_Get_DevNode_PropertyW(dev,ref k,out type,bytes,ref size,0)!=0)return null;
   Array.Resize(ref bytes,size);return bytes;
+ }
+ public static string UsbContainer(string path){
+  string[] parts=path.Split('#');
+  string id="HID\\"+parts[1]+"\\"+parts[2];
+  int dev;
+  if(CM_Locate_DevNodeW(out dev,id,0)==0){
+   var bytes=Prop(dev,"8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c",2);
+   if(bytes!=null&&bytes.Length==16&&new Guid(bytes)!=Guid.Empty)return "win:"+Convert.ToBase64String(bytes);
+  }
+  return "hid:"+Convert.ToBase64String(Encoding.UTF8.GetBytes(id));
  }
  static void WindowsDevices(List<Peripheral> items,Dictionary<string,string> addresses){
   char[] ids=new char[262144];

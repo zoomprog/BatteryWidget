@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -40,6 +40,7 @@ partial class Pulse {
     }
     using(var divider=new Pen(Color.FromArgb(Alpha(main.transparency),51,58,74))){
      int edge=RightCorner?78:Width-78;if(expanded)g.DrawLine(divider,edge,11,edge,29);
+     if(main.rows.Count==0)main.LabelAt(g,main.updated=="--:--"?L("Поиск…"):L("Нет данных"),15+(expanded&&RightCorner?68:0),10,14,muted,true);
      for(int i=0;i<main.rows.Count;i++){
       var row=main.rows[i];int v=row.Percent;
       int x=10+(expanded&&RightCorner?68:0)+i%columns*91,y=20+i/columns*40;

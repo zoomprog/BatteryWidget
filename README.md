@@ -46,19 +46,27 @@
 
 ## Какие устройства работают
 
+[Каталог экспериментальных USB-профилей по VID и PID](docs/compatibility.md) · [Как сообщить о проблеме](https://github.com/zoomprog/BatteryWidget/issues/new)
+
+Для совместимых геймпадов Pulse также запрашивает ёмкость через Windows Gaming Input. Значок ≈ указывает на приблизительный уровень. Для спящих устройств показания могут быть недоступны.
+
 | Устройство | Что показывает Pulse |
 | --- | --- |
 | Logitech G PRO X 2 LIGHTSPEED | Процент и состояние зарядки. Проверено через USB-приёмник |
 | Razer Viper V4 Pro | Процент и состояние зарядки. Проверено через USB-приёмник |
 | Razer DeathAdder V4 Pro | Экспериментальная поддержка. На устройстве пока не проверена |
+| ASUS ROG Keris Wireless, Keris AimPoint, Gladius III Wireless, Gladius III AimPoint, Chakram, Chakram X, Spatha X и Harpe Ace Aim Lab | Экспериментально для отдельных штатных USB-приёмников. На оборудовании ASUS пока не проверено |
+| USB HID | Заряд, если устройство предоставляет стандартное поле Battery Strength или Relative State of Charge в доступном отчёте |
 | Flydigi VADER4 | Деления по 20%, критический уровень или зарядка. Нужна служба Flydigi Space Station |
 | Другие геймпады XInput | Категория заряда, если её передаёт драйвер |
 | Bluetooth Classic и BLE | Процент из Windows или стандартного BLE Battery Service |
 | Другие мыши, клавиатуры и гарнитуры | Процент, если Windows предоставляет свойство Battery Level |
 
+При отсутствии ответа Pulse больше не добавляет строки PRO X 2 и Razer автоматически. Спящее устройство может исчезнуть до следующего опроса.
+
 **Почему мой приёмник 2,4 ГГц не показывает заряд?** Частота связи не определяет формат данных. Многие приёмники используют команды конкретного производителя. Иногда Windows видит беспроводной геймпад как проводной и не получает заряд.
 
-Если видите «Нет связи», разбудите устройство, проверьте приёмник и дважды щёлкните по виджету. Если это не помогло, [сообщите модель и способ подключения](https://github.com/zoomprog/BatteryWidget/issues/new). Укажите, виден ли заряд в Windows или фирменной программе.
+Если устройство не появилось, разбудите устройство, проверьте приёмник и дважды щёлкните по виджету. Если это не помогло, [сообщите модель и способ подключения](https://github.com/zoomprog/BatteryWidget/issues/new). Укажите, виден ли заряд в Windows или фирменной программе.
 
 ## Обновление и удаление
 
@@ -90,6 +98,6 @@ Pulse написан на C# и Windows Forms. Для сборки нужен 64
 
 Локальная сборка не подписывается автоматически. Для BLE используется Battery Service (0x180F), характеристика Battery Level (0x2A19).
 
-Материалы по протоколам устройств — [HeadsetControl](https://github.com/Sapd/HeadsetControl), [OpenMouse](https://github.com/OpenMouse-Project/mouse-protocol) и [BatteryMonitor для Flydigi](https://github.com/JKWTCN/BatteryMonitor/blob/master/scripts/flydigi_controller_battery.py).
+Материалы по протоколам устройств — [Lumen](https://github.com/rahmidaniel/Lumen/blob/main/docs/protocols.md), [HeadsetControl](https://github.com/Sapd/HeadsetControl), [OpenMouse](https://github.com/OpenMouse-Project/mouse-protocol) и [BatteryMonitor для Flydigi](https://github.com/JKWTCN/BatteryMonitor/blob/master/scripts/flydigi_controller_battery.py).
 
 </details>

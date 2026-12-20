@@ -116,11 +116,11 @@ partial class Pulse {
   public void RefreshLayout(bool checkPointer=true){
    var area=Screen.PrimaryScreen.WorkingArea;
    columns=Math.Max(1,Math.Min(main.rows.Count,(area.Width-112)/91));
-   int h=40*((main.rows.Count+columns-1)/columns);
-   Bounds=Placement(area,(expanded?88:20)+columns*91,h,main.corner);
+   int h=40*Math.Max(1,(main.rows.Count+columns-1)/columns);
+   Bounds=Placement(area,(expanded?88:20)+(main.rows.Count==0?130:columns*91),h,main.corner);
    if(checkPointer&&expanded&&!Bounds.Contains(Cursor.Position)){
     expanded=false;
-    Bounds=Placement(area,20+columns*91,h,main.corner);
+    Bounds=Placement(area,20+(main.rows.Count==0?130:columns*91),h,main.corner);
    }
    BackColor=main.Pick("@background",main.BackColor);
 
